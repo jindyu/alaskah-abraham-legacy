@@ -1,0 +1,102 @@
+ch00_intro (0, 72, 960, 221) px>3: 0 px>12: 0
+ch00_intro_portrait (24, 320, 768, 576) px>3: 0 px>12: 0
+ch00_kit None px>3: 0 px>12: 0
+ch00_kit_portrait None px>3: 0 px>12: 0
+ch00_result_shadow (0, 72, 960, 524) px>3: 0 px>12: 0
+ch00_result_shadow_portrait (0, 202, 780, 1486) px>3: 0 px>12: 0
+ch01_intro None px>3: 0 px>12: 0
+ch01_intro_portrait None px>3: 0 px>12: 0
+ch01_kit None px>3: 0 px>12: 0
+ch01_kit_portrait None px>3: 0 px>12: 0
+ch01_result_tower (0, 72, 960, 528) px>3: 697 px>12: 0
+ch01_result_tower_portrait (0, 202, 780, 1486) px>3: 0 px>12: 0
+ch02_intro (0, 72, 960, 435) px>3: 78385 px>12: 45003
+ch02_intro_portrait (0, 202, 780, 748) px>3: 240279 px>12: 36224
+ch02_kit None px>3: 0 px>12: 0
+ch02_kit_portrait (88, 0, 596, 288) px>3: 0 px>12: 0
+ch02_result_abram (103, 72, 857, 102) px>3: 0 px>12: 0
+ch02_result_abram_portrait (0, 202, 780, 284) px>3: 0 px>12: 0
+ch02_result_nimrod None px>3: 0 px>12: 0
+ch02_result_nimrod_portrait (0, 202, 780, 404) px>3: 4989 px>12: 0
+ch02_result_terah (0, 72, 865, 122) px>3: 0 px>12: 0
+ch02_result_terah_portrait None px>3: 0 px>12: 0
+ch03_intro (0, 72, 960, 181) px>3: 1278 px>12: 0
+ch03_intro__2 (0, 72, 960, 184) px>3: 2123 px>12: 0
+ch03_intro_portrait (0, 202, 760, 376) px>3: 232 px>12: 0
+ch03_intro_portrait__2 (0, 202, 760, 376) px>3: 256 px>12: 0
+ch03_kit None px>3: 0 px>12: 0
+ch03_kit_paint (316, 75, 927, 490) px>3: 2908 px>12: 2908
+ch03_kit_paint_portrait (162, 7, 773, 1198) px>3: 13919 px>12: 7831
+ch03_kit_portrait (176, 0, 780, 36) px>3: 0 px>12: 0
+ch03_result_twoshot (0, 72, 130, 142) px>3: 0 px>12: 0
+ch03_result_twoshot_portrait (0, 202, 780, 296) px>3: 2599 px>12: 0
+ch04_intro (0, 72, 960, 260) px>3: 0 px>12: 0
+ch04_intro_portrait (0, 202, 780, 752) px>3: 0 px>12: 0
+ch04_kit (0, 0, 960, 218) px>3: 0 px>12: 0
+ch04_kit__2 (0, 0, 960, 600) px>3: 233174 px>12: 12936
+ch04_kit__3 (0, 0, 960, 397) px>3: 14 px>12: 0
+ch04_kit_portrait (0, 0, 780, 544) px>3: 0 px>12: 0
+ch04_kit_portrait__2 (0, 0, 780, 1688) px>3: 626459 px>12: 2328
+ch04_kit_portrait__3 (0, 0, 780, 492) px>3: 0 px>12: 0
+ch04_result_sky (0, 72, 960, 525) px>3: 63659 px>12: 23873
+ch04_result_sky_portrait (0, 202, 780, 996) px>3: 0 px>12: 0
+ch05_intro (0, 72, 960, 283) px>3: 0 px>12: 0
+ch05_intro_portrait (0, 202, 780, 444) px>3: 0 px>12: 0
+ch05_kit (326, 198, 661, 365) px>3: 0 px>12: 0
+ch05_kit_portrait None px>3: 0 px>12: 0
+ch05_result_idol (0, 72, 958, 241) px>3: 21011 px>12: 23
+ch05_result_idol_portrait (0, 202, 780, 480) px>3: 10460 px>12: 0
+ch06_intro (0, 72, 960, 288) px>3: 104383 px>12: 20246
+ch06_intro_portrait (0, 202, 780, 652) px>3: 143132 px>12: 39646
+ch06_kit None px>3: 0 px>12: 0
+ch06_kit_portrait None px>3: 0 px>12: 0
+ch06_result_nimrod None px>3: 0 px>12: 0
+ch06_result_nimrod_portrait (0, 202, 780, 420) px>3: 11008 px>12: 0
+ch07_intro (0, 72, 960, 393) px>3: 131015 px>12: 82415
+ch07_intro__2 (0, 72, 960, 392) px>3: 130976 px>12: 82368
+ch07_intro_portrait (0, 202, 780, 924) px>3: 263599 px>12: 207050
+ch07_intro_portrait__2 (0, 202, 780, 920) px>3: 263763 px>12: 206177
+ch07_kit None px>3: 0 px>12: 0
+ch07_kit_portrait None px>3: 0 px>12: 0
+ch07_result_haran (0, 72, 960, 301) px>3: 0 px>12: 0
+ch07_result_haran_portrait (0, 202, 780, 736) px>3: 0 px>12: 0
+ch07_result_terah (0, 72, 960, 435) px>3: 881 px>12: 0
+ch07_result_terah_portrait (0, 202, 780, 856) px>3: 125587 px>12: 0
+ch07_result_thrown (823, 124, 946, 479) px>3: 0 px>12: 0
+ch07_result_thrown_portrait None px>3: 0 px>12: 0
+ch08_intro_alley None px>3: 0 px>12: 0
+ch08_intro_alley_portrait (0, 202, 780, 424) px>3: 0 px>12: 0
+ch08_intro_interlude (0, 72, 960, 210) px>3: 0 px>12: 0
+ch08_intro_interlude_portrait (0, 420, 780, 568) px>3: 0 px>12: 0
+ch08_kit None px>3: 0 px>12: 0
+ch08_kit_portrait None px>3: 0 px>12: 0
+ch08_result_gate (0, 72, 957, 305) px>3: 0 px>12: 0
+ch08_result_gate_portrait (0, 202, 780, 788) px>3: 0 px>12: 0
+ch09_intro (0, 72, 960, 237) px>3: 33906 px>12: 1146
+ch09_intro__2 (0, 72, 960, 512) px>3: 33924 px>12: 1134
+ch09_intro_portrait (0, 202, 780, 616) px>3: 60120 px>12: 3756
+ch09_intro_portrait__2 (0, 202, 780, 612) px>3: 60056 px>12: 3764
+ch09_kit (57, 4, 843, 463) px>3: 0 px>12: 0
+ch09_kit_portrait None px>3: 0 px>12: 0
+ch09_result_grave None px>3: 0 px>12: 0
+ch09_result_grave_portrait (240, 202, 780, 496) px>3: 0 px>12: 0
+ch10_intro (0, 72, 117, 222) px>3: 8 px>12: 0
+ch10_intro_portrait None px>3: 0 px>12: 0
+ch10_kit (318, 171, 845, 582) px>3: 0 px>12: 0
+ch10_kit_portrait (764, 928, 768, 932) px>3: 0 px>12: 0
+ch10_result_wide (0, 72, 173, 218) px>3: 0 px>12: 0
+ch10_result_wide_portrait (0, 202, 780, 384) px>3: 50631 px>12: 0
+ch11_intro (0, 72, 960, 258) px>3: 14932 px>12: 417
+ch11_intro__2 (0, 72, 960, 258) px>3: 14874 px>12: 411
+ch11_intro_portrait (0, 202, 780, 680) px>3: 130626 px>12: 5865
+ch11_intro_portrait__2 (0, 202, 780, 680) px>3: 130802 px>12: 5865
+ch11_kit None px>3: 0 px>12: 0
+ch11_kit_portrait (8, 0, 732, 24) px>3: 0 px>12: 0
+ch11_result_silhouette None px>3: 0 px>12: 0
+ch11_result_silhouette_portrait None px>3: 0 px>12: 0
+ch12_intro (0, 72, 960, 236) px>3: 24 px>12: 0
+ch12_intro_portrait (0, 202, 780, 612) px>3: 0 px>12: 0
+ch12_kit (13, 120, 14, 121) px>3: 0 px>12: 0
+ch12_kit_portrait None px>3: 0 px>12: 0
+ch12_result_tent (0, 72, 960, 356) px>3: 0 px>12: 0
+ch12_result_tent_portrait (0, 300, 780, 620) px>3: 0 px>12: 0

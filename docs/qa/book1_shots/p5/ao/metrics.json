@@ -1,0 +1,93 @@
+{
+  "method": "같은 장·같은 스폰, 시계 고정(1234). before = voxelConfig.vertexAo=false + 접촉 그림자 재질 숨김으로 무대 재빌드, after = 둘 다 켬. HMR 끈 개발 서버 5225. changed/darker 는 휘도 차 >6 픽셀 비율, 필름 그레인 노이즈가 밝아짐·어두워짐 양쪽에 약 1.5% 씩 섞인다 → netDarkerPct = darker - brighter 가 실제 효과",
+  "shots": [
+    {
+      "spot": "ch03_workshop",
+      "stage": "ur_workshop",
+      "meanBefore": 102,
+      "meanAfter": 101,
+      "rmsBefore": 45.47,
+      "rmsAfter": 46.49,
+      "edgeBefore": 14.563,
+      "edgeAfter": 14.681,
+      "changedPct": 10.08,
+      "darkerPct": 8.54,
+      "netDarkerPct": 7,
+      "judge": "개선(작업대·신상 받침·벽 발치 접합부가 어두워져 놓인 느낌)"
+    },
+    {
+      "spot": "ch03_market",
+      "stage": "ur_workshop",
+      "meanBefore": 129.1,
+      "meanAfter": 128.4,
+      "rmsBefore": 35.53,
+      "rmsAfter": 36.11,
+      "edgeBefore": 18.465,
+      "edgeAfter": 18.541,
+      "changedPct": 6.98,
+      "darkerPct": 5.32,
+      "netDarkerPct": 3.66,
+      "judge": "개선(낙타·노점 다리 발치 AO + 낙타·사래·염소 접촉 그림자)"
+    },
+    {
+      "spot": "ch04_workshop_west",
+      "stage": "ur_workshop",
+      "meanBefore": 52.2,
+      "meanAfter": 51.7,
+      "rmsBefore": 20.66,
+      "rmsAfter": 20.8,
+      "edgeBefore": 7.358,
+      "edgeAfter": 7.371,
+      "changedPct": 6.31,
+      "darkerPct": 4.77,
+      "netDarkerPct": 3.23,
+      "judge": "약한 개선(벽 앞면 발치 띠)"
+    },
+    {
+      "spot": "ch02_palace",
+      "stage": "ur_palace",
+      "meanBefore": 94.8,
+      "meanAfter": 94.4,
+      "rmsBefore": 50.95,
+      "rmsAfter": 51.09,
+      "edgeBefore": 13.838,
+      "edgeAfter": 13.788,
+      "changedPct": 6.91,
+      "darkerPct": 4.36,
+      "netDarkerPct": 1.81,
+      "judge": "미미(기둥 받침만. 군중은 stages/crowd.ts 인스턴스라 범위 밖)"
+    },
+    {
+      "spot": "ch07_furnace",
+      "stage": "ur_furnace",
+      "meanBefore": 95,
+      "meanAfter": 94.7,
+      "rmsBefore": 38.23,
+      "rmsAfter": 38.47,
+      "edgeBefore": 15.491,
+      "edgeAfter": 15.493,
+      "changedPct": 5.28,
+      "darkerPct": 3.42,
+      "netDarkerPct": 1.56,
+      "judge": "미미(바닥이 텍스처 평면, 군중은 인스턴스)"
+    },
+    {
+      "spot": "ch09_haran",
+      "stage": "haran",
+      "meanBefore": 123.2,
+      "meanAfter": 122.6,
+      "rmsBefore": 33.65,
+      "rmsAfter": 34.4,
+      "edgeBefore": 13.044,
+      "edgeAfter": 13.232,
+      "changedPct": 7.36,
+      "darkerPct": 5.62,
+      "netDarkerPct": 3.88,
+      "judge": "개선(상자·돌·통나무 발치, 양 접촉 그림자)"
+    }
+  ],
+  "sheets": [
+    "sheet_full.png (전체 화면 전/후)",
+    "sheet_zoom.png (확대 전/후/차이 지도: 빨강=어두워짐, 초록=밝아짐)"
+  ]
+}

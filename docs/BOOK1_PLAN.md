@@ -268,3 +268,33 @@
 4. 결과가 다섯 관점 모두 9 근처면 「9점 장 형식」 확정 후 2권으로, 아니면 지적된 장면만 다시 연다.
 
 **도구**: 샷 검사 `PORT=<p> node tools/qa/qa-book1-shots.mjs [장 목록]` (HMR 끈 서버 권장: `npx vite --config <hmr:false 설정> --port <p>`), 밀착 인화 `node tools/qa/contact-sheet.mjs out.png 4 img...`, 사람 속도 완주 `npx vitest run tests/book1Playthrough`.
+
+## 11. 5차 계획 — 성능 예산, 빛·후처리, 독립 채점 (2026-12-14)
+
+복셀 스타일은 유지한다(스타일드 로우폴리는 보류 — 곡면 요소 한정 혼용 여지만 남김. 혼용 시 구분 기준: 복셀=인물·동물·건물·지형, 로우폴리=가마 돔·물·하늘·불 같은 곡면·상징 연출). 4차까지의 「복셀 특유의 평평함」을 **런타임 비용이 거의 없는 빛·후처리**로 줄이고, 남은 4차 항목과 합쳐 한 번에 채점한다.
+
+### 11.1 원칙
+- 성능 예산 우선: `qa:perf` 정지 할당률 예산 2.2MB/s. **점광원·재질·실시간 그림자를 늘리지 않는다**(구워 넣기·셰이더 한 줄·입자 몇 개로).
+- `step()` 안 할당 금지(CLAUDE.md 규칙 1). 낮은 품질 단계(`fx.ts` FX_PARAMS)에서는 새 효과를 끈다.
+- 시각 효과는 숫자로 검증: 샷 검사(`book1Shots.json` 45컷) 전부 PASS 유지, 전후 샷 비교 `docs/qa/book1_shots/` 아래 `p5/` 에 보관.
+- 커밋·푸시는 사용자가 요청할 때만.
+
+### 11.2 작업 (파일이 겹치지 않게)
+| 작업 | 내용 | 파일 | 모델 |
+|---|---|---|---|
+| P5-A 가마 예산 | `ur_furnace` 정지 할당률 ≤ 2.2MB/s. 조명 수·재질 수 줄이기, 불혀·불티 재질 공유, 점광원 병합. 그다음 열 아지랑이(후처리 한 패스, 풀무불 한정·저품질 끔) | `src/world/stages/furnace.ts` `src/world/props/*` 중 가마 관련, `src/systems/lighting.ts` | opus |
+| P5-B 정점 AO·접지 | `VoxelBuilder` 메쉬 생성 시 정점 AO(모서리·접합부) 구워 넣기, `staticMerge` 와 호환. 인물·동물 발밑 블롭 접촉 그림자. 전후 샷 비교(우르 무대 중심) | `src/world/voxel.ts` `src/world/staticMerge.ts` `src/entities/*` | opus |
+| P5-C 대기·후처리 | 거리·높이 안개와 대기 원근(원경 지구라트·산), 빛기둥·먼지 입자(신성 순간: 부르심·천사), 팔레트 양자화·디더링(장별 프리셋과 연동, 끄기 가능) | `src/renderer/pixelRenderer.ts` `src/renderer/fx.ts` `src/world/atmosphere.ts` 및 관련 시간대 파일 | opus |
+
+순서: A·B·C 병렬 → 통합 빌드(`npm run build`) → 샷 검사 45컷 가로·세로 → `qa:perf` → `qa:all`(시각 회귀 기준 갱신 포함) → 독립 채점.
+
+### 11.3 합격 기준 (채점 전)
+1. `qa:perf`: `ur_furnace` ≤ 2.2MB/s, 다른 무대 회귀 없음.
+2. `npm run build` 통과(테스트 수 감소 없음), `qa:all` 전부 통과.
+3. 샷 45컷 가로·세로 숫자 PASS 유지.
+4. 정점 AO·안개·빛기둥이 전후 비교에서 눈에 띄는 개선(우르·가마·신성 장면 최소 3곳) — 개선이 불분명한 효과는 넣지 않는다.
+
+### 11.4 독립 채점 (11.3 통과 후)
+구현에 참여하지 않은 리뷰어 3명(구성·연출 / 플레이·사용성 / 비주얼, 모두 Opus)이 이전 점수(§7·§8·§9.5, QUALITY_PLAN)를 보지 않고 채점. 증거: `docs/qa/book1_shots/`(index.md PASS 표, `shots/`, `p5/` 전후), `docs/qa/book1/playthrough.md`, 코드. 다섯 관점 모두 9 근처면 「9점 장 형식」 확정 후 2권으로, 아니면 지적된 장면만 다시 연다.
+
+**교차검증 추가 (2026-12-14)**: 11.4 채점에 conductor 의 `agy-critic`(Gemini 4 Neon Medium, 읽기 전용)을 네 번째 검증자로 더한다. 증거 파일(샷 PASS 표·플레이스루 리포트·전후 비교 설명)만 주고 Opus 3명의 점수와 대조해 점수 차가 큰 관점만 재검토한다. 구현에는 쓰지 않는다.

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1권 시스템 지도와 장 레시피</title>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#ffffff; --ink:#1f1b16; --soft:#6b645a; --line:#ddd6c9;
+  --story:#f3e6c8; --recipe:#dfe8f5; --sys:#e6efe3; --warn:#fbe3df; --warnline:#c2503f;
+  --shared:#d6e4f7; --sharedink:#1d4a85; --uniq:#fbe0c2; --uniqink:#8a4a0c; --accent:#8a5a1c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17150f; --panel:#201d16; --ink:#f0ebe0; --soft:#a69e8e; --line:#3a352a;
+    --story:#3a3120; --recipe:#1f2c40; --sys:#243021; --warn:#43241f; --warnline:#e0705e;
+    --shared:#1f3556; --sharedink:#a9c8f0; --uniq:#4a3318; --uniqink:#f0c590; --accent:#e0b46a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17150f; --panel:#201d16; --ink:#f0ebe0; --soft:#a69e8e; --line:#3a352a;
+  --story:#3a3120; --recipe:#1f2c40; --sys:#243021; --warn:#43241f; --warnline:#e0705e;
+  --shared:#1f3556; --sharedink:#a9c8f0; --uniq:#4a3318; --uniqink:#f0c590; --accent:#e0b46a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:19px;margin:44px 0 6px;padding-top:6px;border-top:1px solid var(--line)}
+p.lead{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:inherit;fill:var(--ink)}
+.t-soft{fill:var(--soft)!important}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px;color:var(--soft)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;margin:1px 3px 1px 0;white-space:nowrap}
+.chip.s{background:var(--shared);color:var(--sharedink)}
+.chip.u{background:var(--uniq);color:var(--uniqink)}
+.chip.n{background:transparent;border:1px solid var(--line);color:var(--soft)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;min-width:1020px;width:100%;font-size:13.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--recipe);position:sticky;top:0;font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.small{font-size:12.5px;color:var(--soft)}
+.none{color:var(--warnline);font-weight:600}
+ul.obs{padding-left:20px;margin:8px 0}
+ul.obs li{margin:6px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.tag{font-size:12px;color:var(--soft)}
+code{background:var(--recipe);padding:0 5px;border-radius:4px;font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+<h1>1권 「불과 팥죽」 — 시스템 지도와 장 레시피</h1>
+<p class="lead">한 장은 <b>① 이야기</b>를 <b>② 장 레시피</b>의 순서로 놓고, <b>③ 시스템</b>의 재료를 골라 조립한 것이다. 이 문서는 지금 코드에 있는 재료와 1권 13개 장이 그것을 어떻게 쓰는지를 한 번에 보이게 한다. (작성 2026-12-14, 코드·데이터 기준. 게임을 실행해 확인한 것은 아님)</p>
+
+<h2>1. 시스템 지도</h2>
+<div class="card">
+<svg viewBox="0 0 1100 690" role="img" aria-label="이야기, 장 레시피, 시스템 세 층의 지도">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="var(--soft)"/>
+    </marker>
+  </defs>
+
+  <!-- ① 이야기 -->
+  <rect x="10" y="8" width="1080" height="74" rx="10" fill="var(--story)" stroke="var(--line)"/>
+  <text x="26" y="32" font-size="15" font-weight="700">① 이야기 — 장 명세 <tspan class="t-soft" font-size="12" font-weight="400">src/data/chapterSpec/book1.json · staging.json</tspan></text>
+  <text x="26" y="56" font-size="13" class="t-soft">대사 · 선택지 · 목표 문구 · 회수 선언(payoffs) · 출처(성경/전승/각색) · 장 도입 연출 데이터</text>
+  <text x="26" y="73" font-size="12" class="t-soft">작가가 쓰는 부분. 코드를 몰라도 고칠 수 있어야 하는 층.</text>
+
+  <path d="M550 84 V104" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ar)"/>
+
+  <!-- ② 장 레시피 -->
+  <text x="10" y="122" font-size="15" font-weight="700">② 장 레시피 — 한 장의 조립 순서 <tspan class="t-soft" font-size="12" font-weight="400">지금은 장마다 ch00~ch12.ts 로 직접 짜 놓음</tspan></text>
+  <g font-size="13">
+    <!-- slot 1 -->
+    <rect x="10" y="134" width="165" height="62" rx="8" fill="var(--recipe)" stroke="var(--line)"/>
+    <text x="22" y="156" font-weight="700">타이틀 카드</text>
+    <text x="22" y="176" class="t-soft" font-size="12">제목 띠만 (약함)</text>
+    <text x="22" y="190" class="t-soft" font-size="11">연출·진행</text>
+    <!-- slot 2 -->
+    <rect x="187" y="134" width="165" height="62" rx="8" fill="var(--recipe)" stroke="var(--line)"/>
+    <text x="199" y="156" font-weight="700">도입 컷씬</text>
+    <text x="199" y="176" class="t-soft" font-size="12">자막 3~4줄 · 카메라</text>
+    <text x="199" y="190" class="t-soft" font-size="11">연출·무대·소리</text>
+    <!-- slot 3 -->
+    <rect x="364" y="134" width="165" height="62" rx="8" fill="var(--recipe)" stroke="var(--line)"/>
+    <text x="376" y="156" font-weight="700">행동 ×1~3</text>
+    <text x="376" y="176" class="t-soft" font-size="12">kit 조합 · 걷기</text>
+    <text x="376" y="190" class="t-soft" font-size="11">플레이·UI</text>
+    <!-- slot 4 -->
+    <rect x="541" y="134" width="165" height="62" rx="8" fill="var(--recipe)" stroke="var(--line)"/>
+    <text x="553" y="156" font-weight="700">선택</text>
+    <text x="553" y="176" class="t-soft" font-size="12">0~2개 · 장부에 기록</text>
+    <text x="553" y="190" class="t-soft" font-size="11">이야기·UI</text>
+    <!-- slot 5 -->
+    <rect x="718" y="134" width="165" height="62" rx="8" fill="var(--recipe)" stroke="var(--line)"/>
+    <text x="730" y="156" font-weight="700">결과 컷씬</text>
+    <text x="730" y="176" class="t-soft" font-size="12">카메라 · 정적 · 실루엣</text>
+    <text x="730" y="190" class="t-soft" font-size="11">연출·소리</text>
+    <!-- slot 6 (missing) -->
+    <rect x="895" y="134" width="195" height="62" rx="8" fill="var(--warn)" stroke="var(--warnline)" stroke-dasharray="5 4"/>
+    <text x="907" y="156" font-weight="700" style="fill:var(--warnline)">결과 카드 — 없음</text>
+    <text x="907" y="176" class="t-soft" font-size="12">한 줄 요약 · 내 선택 · 다음</text>
+    <text x="907" y="190" class="t-soft" font-size="11">진행·이야기·UI</text>
+  </g>
+  <g stroke="var(--soft)" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+    <path d="M176 165 H185"/><path d="M353 165 H362"/><path d="M530 165 H539"/><path d="M707 165 H716"/><path d="M884 165 H893"/>
+  </g>
+  <text x="550" y="222" text-anchor="middle" font-size="12" class="t-soft">위 순서대로 아래 재료 상자에서 골라 쓴다 ↓ (다음 장으로 자동 이동)</text>
+  <path d="M550 228 V258" stroke="var(--soft)" stroke-width="1.6" marker-end="url(#ar)"/>
+
+  <!-- ③ 시스템 -->
+  <text x="10" y="276" font-size="15" font-weight="700">③ 시스템 — 재료 상자 <tspan class="t-soft" font-size="12" font-weight="400">엔진이 제공. 장 이야기를 모르는 층</tspan></text>
+  <g font-size="12.5">
+    <!-- row 1 -->
+    <rect x="10" y="288" width="262" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="24" y="312" font-size="14" font-weight="700">무대</text>
+    <text x="24" y="336">무대 관리자 (장마다 필요한 무대만 생성·해제)</text>
+    <text x="24" y="356">무대 20여 곳: 우르, 공방, 풀무불, 하란, 장막 …</text>
+    <text x="24" y="376">시간대·날씨 (낮/밤/새벽/해 질 녘)</text>
+    <text x="24" y="396">조명 · 그림자 · 군중</text>
+    <text x="24" y="416">시간층 색감 (현재/전설/기억)</text>
+    <text x="24" y="440" class="t-soft" font-size="11.5">src/world/stages · stageManager</text>
+
+    <rect x="282" y="288" width="262" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="296" y="312" font-size="14" font-weight="700">연출</text>
+    <text x="296" y="336">컷신 엔진 (박자 · 카메라 · 효과음)</text>
+    <text x="296" y="356">카메라 샷 · 기울기 · 줌 · 글라이드</text>
+    <text x="296" y="376">인물 동작 · 이모트 · 무릎/지목/버팀</text>
+    <text x="296" y="396">장면 전환 (불꽃 디졸브) · 제목 띠</text>
+    <text x="296" y="416">정적 · 실루엣 · 롱테이크</text>
+    <text x="296" y="440" class="t-soft" font-size="11.5">systems/cutscene · scenes/book1 · frame</text>
+
+    <rect x="554" y="288" width="262" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="568" y="312" font-size="14" font-weight="700">플레이</text>
+    <text x="568" y="336">걷기 · 달리기 · 클릭 이동</text>
+    <text x="568" y="356">상호작용 (E · 탭 · 라벨)</text>
+    <text x="568" y="376">미니게임 kit (이 장들에서 쓰인 15종, 아래 표)</text>
+    <text x="568" y="396">조작 돕기 (속도 ×0.7 · 금빛 ×1.5)</text>
+    <text x="568" y="416">실패 → 3초 안 재시도 (게임오버 없음)</text>
+    <text x="568" y="440" class="t-soft" font-size="11.5">systems/actions/kit · book1/kitDriver</text>
+
+    <rect x="826" y="288" width="264" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="840" y="312" font-size="14" font-weight="700">이야기</text>
+    <text x="840" y="336">선택 장부 (선택 id → 갈래 태그)</text>
+    <text x="840" y="356">회수 (payoffs: 뒤 장에서 대사·행동이 바뀜)</text>
+    <text x="840" y="376">성향 태그 (care · courage · trust)</text>
+    <text x="840" y="396">시간층 배지 · 액자 다리 대사</text>
+    <text x="840" y="416">권 사이로 넘어가는 선택 (2권 연동)</text>
+    <text x="840" y="440" class="t-soft" font-size="11.5">game/choiceLedger · storyFlags</text>
+
+    <!-- row 2 -->
+    <rect x="10" y="470" width="262" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="24" y="494" font-size="14" font-weight="700">UI</text>
+    <text x="24" y="518">대사창 · 선택지 모달 · 초상</text>
+    <text x="24" y="538">목표 패널 + 핀 · 진행 n/m</text>
+    <text x="24" y="558">미니게임 위젯 · 알림/토스트</text>
+    <text x="24" y="578">대사 기록(L) · 도감(C) · 도움말</text>
+    <text x="24" y="598">첫 플레이 안내 3줄 · 터치 컨트롤</text>
+    <text x="24" y="622" class="t-soft" font-size="11.5">src/ui (캔버스 한 장에 전부 그림)</text>
+
+    <rect x="282" y="470" width="262" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="296" y="494" font-size="14" font-weight="700">진행</text>
+    <text x="296" y="518">장 흐름 (불러오기 → 도입 → 행동 → 결과)</text>
+    <text x="296" y="538">저장 · 이어하기 카드</text>
+    <text x="296" y="558">장 선택 (6권 50장) · 일시정지 메뉴</text>
+    <text x="296" y="578">장 건너뛰기 · 새로 시작</text>
+    <text x="296" y="598">권 간 이동 (1권 → 2권)</text>
+    <text x="296" y="622" class="t-soft" font-size="11.5">game/chapterFlow · saveSession</text>
+
+    <rect x="554" y="470" width="262" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="568" y="494" font-size="14" font-weight="700">소리</text>
+    <text x="568" y="518">BGM · 환경음 (장 명세에 선언)</text>
+    <text x="568" y="538">효과음 · 스팅어 · 정적(음 거두기)</text>
+    <text x="568" y="558">음성 재생 + 배경음 줄이기</text>
+    <text x="568" y="578" class="none" style="fill:var(--warnline)">음성은 마지막 단계로 미룸 (미완)</text>
+    <text x="568" y="622" class="t-soft" font-size="11.5">src/audio · data/sfxManifest</text>
+
+    <rect x="826" y="470" width="264" height="170" rx="10" fill="var(--sys)" stroke="var(--line)"/>
+    <text x="840" y="494" font-size="14" font-weight="700">검증</text>
+    <text x="840" y="518">샷 검사 45컷 (경계 상자·밝기·겹침)</text>
+    <text x="840" y="538">사람 속도 완주 측정 (읽기:하기)</text>
+    <text x="840" y="558">성능 측정 (할당률·삼각형·드로우콜)</text>
+    <text x="840" y="578">시각 회귀 · 모바일 · 진행 QA</text>
+    <text x="840" y="598" class="none" style="fill:var(--warnline)">실제 사람 플레이 테스트: 없음</text>
+    <text x="840" y="622" class="t-soft" font-size="11.5">tools/qa · tests</text>
+  </g>
+</svg>
+<div class="legend"><span>실선 = 지금 있음</span><span style="color:var(--warnline)">점선·붉은 글씨 = 없거나 미완</span><span>연한 파랑 = 장 레시피, 연한 초록 = 시스템, 연한 노랑 = 이야기</span></div>
+</div>
+
+<h3 style="margin:26px 0 8px;font-size:16px">미니게임 kit 15종 — 재사용 vs 장 전용</h3>
+<div class="card">
+<p class="small" style="margin:0 0 8px">kit는 입력 방식 하나를 담은 부품이다. 여러 장이 같이 쓰는 것(파랑)과 한 장에서만 쓰는 것(주황)을 나누면 비용이 어디서 늘어나는지가 보인다. (칩의 장 번호는 <b>코드 번호</b>: 0=프롤로그 I, 1=프롤로그 II, 2=제1장 … 12=제11장)</p>
+<p style="margin:6px 0"><b>재사용 (여러 장)</b><br>
+<span class="chip s">타이밍 바 · 1·3·12장</span><span class="chip s">길게 누르기 · 3·7·11·12장</span><span class="chip s">게이지 지키기 · 0·11장</span><span class="chip s">순찰 은신 · 8·11장</span></p>
+<p style="margin:6px 0"><b>한 장 전용</b><br>
+<span class="chip u">북 박자 걷기 · 2장</span><span class="chip u">순서 고르기(칠하기) · 3장</span><span class="chip u">시선 따라가기 · 4장</span><span class="chip u">충전 휘두르기 · 5장</span><span class="chip u">논증 카드 · 6장</span><span class="chip u">열기 걷기 · 7장</span><span class="chip u">칸 고르기(봇짐) · 8장</span><span class="chip u">돌 균형 · 9장</span><span class="chip u">숨 박자(불 살리기) · 10장</span><span class="chip u">숨 걷기 · 12장</span><span class="chip u">의식(네 동사) · 12장</span></p>
+<p class="small" style="margin:8px 0 0">13개 장 중 11개가 전용 kit를 하나 이상 쓴다. 장이 늘 때마다 새 kit를 만드는 구조이고, 이것이 46장으로 갈 때의 비용 문제다.</p>
+</div>
+
+<h2>2. 1권 장 레시피 표</h2>
+<p class="lead">장마다 어떤 재료를 어떤 순서로 썼는지의 한 줄 요약. 시간·읽기:하기는 <code>docs/qa/book1/playthrough.md</code> 의 사람 속도 모의(갈래 A) 값이며 걷기 하한이라 실제는 더 길다.</p>
+<div class="tablewrap">
+<table>
+<thead><tr>
+<th>장 (화면 제목)</th><th>인물 · 층 · 무대</th><th>도입</th><th>행동 (kit)</th><th>선택</th><th>회수 (받는 것)</th><th>결과 컷씬</th><th>결과 카드</th><th>시간 · 읽기:하기</th>
+</tr></thead>
+<tbody>
+<tr><td><b>프롤로그 I</b><br>노아의 저주<br><span class="tag">코드 0</span></td><td>에서 · 현재→전설<br><span class="small">장막(밤)</span></td><td>자막 3줄</td><td><span class="chip s">게이지 지키기</span> 화로<br><span class="chip n">운반·배치</span> 사냥감 · 인형 3</td><td class="small">—</td><td class="small">—</td><td class="small">벽에 거인 그림자, 대사 2</td><td class="none">없음</td><td class="num">1.3분 · 1.3:1</td></tr>
+<tr><td><b>프롤로그 II</b><br>바벨탑<br><span class="tag">코드 1</span></td><td>에서 · 전설→현재<br><span class="small">장막</span></td><td>자막 4줄</td><td><span class="chip s">타이밍 바</span> 벽돌 10단</td><td class="small">—</td><td class="small">—</td><td class="small">탑 붕괴 → 현재 복귀, 대사 4</td><td class="none">없음</td><td class="num">0.9분 · 1.4:1</td></tr>
+<tr><td><b>제1장</b><br>니므롯, 스스로 신이 되다<br><span class="tag">코드 2</span></td><td>아브람 · 기억<br><span class="small">우르 광장</span></td><td>자막 3줄</td><td><span class="chip u">북 박자 걷기</span></td><td>bow_nimrod<br><span class="small">행렬 기록 steady/sloppy</span></td><td class="small">—</td><td class="small">왕좌→데라→아브람 3컷</td><td class="none">없음</td><td class="num">0.6분 · 2.0:1</td></tr>
+<tr><td><b>제2장</b><br>우상 공방<br><span class="tag">코드 3</span></td><td>아브람 · 기억<br><span class="small">공방(낮)</span></td><td>자막 4줄</td><td><span class="chip s">타이밍 바</span> 눈 깎기<br><span class="chip u">순서 고르기</span> 칠하기<br><span class="chip s">길게 누르기</span> 뒤집기</td><td>craft_eyes<br>customer_answer</td><td class="small">bow_nimrod</td><td class="small">대사 2 + 다리 대사</td><td class="none">없음</td><td class="num">0.8분 · 1.8:1</td></tr>
+<tr><td><b>제3장</b><br>하나님의 첫 부르심<br><span class="tag">코드 4</span></td><td>아브람 · 기억<br><span class="small">옥상(해 질 녘→밤)</span></td><td>자막 4줄</td><td><span class="chip u">시선 따라가기</span> ×3 (해·달·별)</td><td>star_answer</td><td class="small">—</td><td class="small">빛기둥, 하늘 금빛, 여호와 말씀</td><td class="none">없음</td><td class="num">1.0분 · 1.4:1</td></tr>
+<tr><td><b>제4장</b><br>도끼<br><span class="tag">코드 5</span></td><td>아브람 · 기억<br><span class="small">공방(밤→아침)</span></td><td>자막 4줄</td><td><span class="chip u">충전 휘두르기</span> ×5<br><span class="chip n">운반·배치</span> 그릇 · 도끼</td><td>terah_answer</td><td class="small">craft_eyes</td><td class="small">데라가 손목을 붙잡음</td><td class="none">없음</td><td class="num">1.0분 · 1.8:1</td></tr>
+<tr><td><b>제5장</b><br>고발<br><span class="tag">코드 6</span></td><td>아브람 · 기억<br><span class="small">왕좌홀</span></td><td>자막 3줄</td><td><span class="chip u">논증 카드</span> 4라운드(+1)</td><td>palace_answer</td><td class="small">bow_nimrod<br>terah_answer<br>행렬 기록</td><td class="small">니므롯 밀착, 끌려 나감</td><td class="none">없음</td><td class="num">0.5분 · 1.9:1</td></tr>
+<tr><td><b>제6장</b><br>풀무불<br><span class="tag">코드 7</span></td><td>아브람 · 기억<br><span class="small">풀무불 광장</span></td><td>자막 4줄</td><td><span class="chip u">열기 걷기</span><br><span class="chip s">길게 누르기</span> 기도 ×3</td><td class="small">—</td><td class="small">customer_answer<br>palace_answer</td><td class="small"><b>가장 김</b> · 던짐, 실루엣, 정적 2.2s·3s, 하란</td><td class="none">없음</td><td class="num">2.1분 · 1.3:1</td></tr>
+<tr><td><b>제7장</b><br>밤중의 탈출<br><span class="tag">코드 8</span></td><td>에서→아브람<br>현재→기억<br><span class="small">장막→밤거리</span></td><td>막간 3 + 본 4줄</td><td><span class="chip u">칸 고르기</span> 봇짐 6/9<br><span class="chip s">순찰 은신</span></td><td>esau_heart_1<br>pack_keepsake</td><td class="small">terah_answer</td><td class="small">행렬이 동문을 나감</td><td class="none">없음</td><td class="num">1.1분 · 1.0:1</td></tr>
+<tr><td><b>제8장</b><br>하란<br><span class="tag">코드 9</span></td><td>아브람 · 기억<br><span class="small">하란</span></td><td>자막 4줄</td><td><span class="chip u">돌 균형</span> ×7<br><span class="chip n">컷신 2</span> 죽음 · 부르심</td><td>haran_depart</td><td class="small">pack_keepsake</td><td class="small">노을 속 출발, 돌무지에 남는 카메라</td><td class="none">없음</td><td class="num">1.4분 · 1.2:1</td></tr>
+<tr><td><b>제9장</b><br>아브라함의 장막<br><span class="tag">코드 10</span></td><td>에서 · 현재(새벽)<br><span class="small">장막</span></td><td>자막 4줄</td><td><span class="chip u">숨 박자</span> 불 살리기<br><span class="chip n">운반·순서</span> 땔감 4</td><td>esau_heart_2</td><td class="small">esau_heart_1<br>star_answer<br>haran_depart</td><td class="small">5초 롱테이크 — 아브라함의 마지막 화면</td><td class="none">없음</td><td class="num">1.1분 · 1.5:1</td></tr>
+<tr><td><b>제10장</b><br>들판<br><span class="tag">코드 11</span></td><td>에서 · 현재(다음 날)<br><span class="small">남쪽 들</span></td><td>자막 4줄</td><td><span class="chip s">순찰 은신</span> 추적·추격<br><span class="chip s">게이지 지키기</span> 시위<br><span class="chip s">길게 누르기</span> 숨 참기</td><td>nimrod_strike</td><td class="small">esau_heart_1<br>esau_heart_2</td><td class="small">두 실루엣, 검은 화면 컷, 에서 「…사람을, 죽였다.」</td><td class="none">없음</td><td class="num">1.5분 · 1.1:1</td></tr>
+<tr><td><b>제11장</b><br>장막<br><span class="tag">코드 12</span></td><td>에서 · 현재(저녁)<br><span class="small">야곱의 장막</span></td><td>자막 3줄</td><td><span class="chip u">숨 걷기</span><br><span class="chip u">의식</span> 맹세·먹고·마시고·일어나·갔다</td><td>esau_oath</td><td class="small">nimrod_strike<br>esau_heart_2</td><td class="small">불 꺼진 장막 원경 줌, 페이드, 마지막 자막</td><td class="none">없음</td><td class="num">1.1분 · 1.4:1</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small" style="margin-top:8px">합계(측정): 약 14.1분, 읽기 488초 · 손으로 하기 약 330초. 장당 0.5~2.1분. <span class="chip s">파랑</span>=재사용 kit, <span class="chip u">주황</span>=전용 kit, <span class="chip n">회색</span>=kit 아닌 단순 상호작용.</p>
+
+<h2>3. 표에서 보이는 것</h2>
+<div class="grid2">
+<div class="card">
+<b>구조</b>
+<ul class="obs">
+<li><b>결과 카드가 13장 모두 없다.</b> 결과 컷씬이 끝나면 곧바로 다음 장으로 넘어간다. 선택이 무엇을 바꿨는지 보여 주는 자리와 숨 돌리는 자리가 없다.</li>
+<li><b>타이틀 카드는 제목 띠 한 줄</b>이다. 시간층·장소·한 줄 도입이 한 번에 들어오는 카드는 없다.</li>
+<li><b>장 한 개가 평균 1분 남짓</b>이다. 한 장이 한 번의 손동작과 한 번의 컷씬으로 끝나서, 장 수가 늘면 같은 리듬이 46번 반복된다.</li>
+<li><b>선택 12개</b>가 모두 어딘가로 회수되지만, 회수는 <i>한 줄 대사</i>로만 보이는 경우가 많아 플레이어가 "내 선택이 먹혔다"를 느끼기 어렵다.</li>
+</ul>
+</div>
+<div class="card">
+<b>재료와 조립</b>
+<ul class="obs">
+<li><b>전용 kit 11종</b>이 13장 중 11장에 쓰인다. 재사용되는 것은 타이밍·길게 누르기·지키기·은신 4종뿐이다.</li>
+<li><b>레시피가 데이터가 아니라 코드</b>다. 장마다 <code>chNN.ts</code> 가 위치·대사·kit를 직접 엮는다. 장 하나를 만들 때 코드가 따라온다.</li>
+<li><b>컷씬은 강한 재료</b>다. 정적, 실루엣, 롱테이크, 카메라 밀기 같은 연출 수단이 이미 있다.</li>
+<li><b>같은 kit가 서로 다른 장면 의미를 갖는지</b>는 설계 문제다. 길게 누르기가 기도·숨 고르기·일어나기·숨 참기로 쓰이는 것은 좋은 재사용이다.</li>
+</ul>
+</div>
+</div>
+
+<h2>4. 빠져 있거나 약한 재료</h2>
+<div class="tablewrap">
+<table style="min-width:0">
+<thead><tr><th>재료</th><th>지금</th><th>왜 필요한가</th></tr></thead>
+<tbody>
+<tr><td><b>결과 카드</b></td><td class="none">없음</td><td>장 마무리: 한 줄 요약, 내가 한 선택과 영향, 다음 버튼. 저장 지점이자 반복 리듬의 매듭.</td></tr>
+<tr><td><b>장 타이틀 카드</b></td><td>제목 띠(약함)</td><td>시간층·장소·한 줄 도입을 한 장면으로. 반복을 리듬으로 바꿔 준다.</td></tr>
+<tr><td><b>컷씬 근접 연출</b></td><td>카메라 이동은 강함, 표정·근접은 약함(스크린샷 기준)</td><td>감정 전달. 인물이 화면에서 20~30px라 표정이 안 보인다.</td></tr>
+<tr><td><b>레시피 선언 방식</b></td><td>장마다 TS 코드</td><td>장 하나를 데이터(재료 목록 + 순서 + 파라미터)로 선언할 수 있어야 46장을 감당한다.</td></tr>
+<tr><td><b>범용 kit 세트</b></td><td>재사용 4종, 전용 11종</td><td>"타이밍·누르기·고르기·이동·은신" 같은 범용 부품을 파라미터로 변주하면 장마다 새로 만들 필요가 줄어든다.</td></tr>
+<tr><td><b>실제 사람 테스트</b></td><td class="none">없음</td><td>점수는 내부 기준이다. 플레이어가 어디서 막히고 어디서 떠나는지를 모른다.</td></tr>
+<tr><td><b>음성</b></td><td>미완(마지막 단계)</td><td>서사 게임에서 몰입도에 큰 차이.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>5. 다음에 정할 것</h2>
+<div class="card">
+<ol class="obs" style="margin:0">
+<li>장 레시피에 <b>결과 카드</b>와 <b>타이틀 카드</b>를 넣을지, 넣는다면 어떤 모양일지 (스토리보드로 먼저 확인).</li>
+<li>한 장의 길이와 컷씬·플레이 비중을 <b>장 종류별</b>로 나눌지 (플레이 중심 / 컷씬 중심 / 정적 중심).</li>
+<li>레시피를 <b>데이터로 선언</b>하는 방식으로 옮길지, 그렇다면 어떤 범용 kit로 줄일지.</li>
+<li>이 모든 것을 정하기 전에 <b>1권 실제 사람 테스트</b>를 한 번 할지.</li>
+</ol>
+</div>
+</main>
+</body>
+</html>
