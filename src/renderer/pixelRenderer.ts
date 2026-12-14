@@ -1,7 +1,7 @@
 import { noteError } from '../core/diagnostics';
 import * as THREE from 'three';
 import { GlContextWatch, GraphicsInitError } from '../game/fatal';
-import { FX_PARAMS, defaultFxFor, loadFx, type FxLevel } from './fx';
+import { FX_PARAMS, defaultFxFor, fxRuntime, loadFx, type FxLevel } from './fx';
 import { DEFAULT_TARGET_H, DESIGN_VIEW_UNITS, framingForWidth, pickViewport, viewHalfExtent } from './viewport';
 
 /** URL 값을 범위 안으로 (잘못된 ?h=·?view= 로 렌더 크기가 0·무한이 되지 않게) */
@@ -86,7 +86,17 @@ uniform float uEdgeFade;
 uniform vec3 uEdgeCol;
 uniform float uGrain;
 uniform float uGrainSeed;
+uniform float uHaze;
+uniform vec3 uHazeCol;
+uniform vec4 uHazeDepth;
+uniform vec4 uHazeView;
+uniform vec4 uHazeWY;
+uniform vec3 uHazeH;
+uniform vec3 uQuant;
 varying vec2 vUv;
+// 4×4 순서 디더 행렬 (0~1). 배열 없이 GLSL ES 1.0 에서 계산
+float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
   vec4 src = texture2D(tScene, vUv);
   // 윤곽선: 이웃보다 깊이가 크게 더 먼 픽셀(= 물체 바로 바깥)만 어둡게. 직교 카메라라 깊이가 선형
@@ -109,6 +119,18 @@ void main() {
     acc += texture2D(tScene, vUv + d) + texture2D(tScene, vUv - d);
     acc += texture2D(tScene, vUv + vec2(d.x, -d.y)) + texture2D(tScene, vUv + vec2(-d.x, d.y));
     src = acc / 10.0;
+  }
+  // 대기 원근: 초점(주인공)보다 먼 곳일수록, 낮게 깔린 곳일수록 하늘색으로 옅어진다 — 원경 지구라트·능선이 뒤로 물러난다.
+  // 직교 카메라라 깊이가 선형 → 뷰 깊이·월드 높이를 바로 복원한다 (하늘 = 깊이 1 은 이미 하늘색이라 건너뜀)
+  if (uHaze > 0.0) {
+    float hd = texture2D(tDepth, vUv).r;
+    if (hd < 0.9999) {
+      float vd = uHazeDepth.x + hd * uHazeDepth.y;
+      float f = smoothstep(uHazeDepth.z, uHazeDepth.w, vd - uHazeH.z);
+      float wy = uHazeWY.x + uHazeWY.y * mix(uHazeView.x, uHazeView.y, vUv.x) + uHazeWY.z * mix(uHazeView.z, uHazeView.w, vUv.y) + uHazeWY.w * vd;
+      f *= mix(1.0, exp(-max(0.0, wy) / uHazeH.x), uHazeH.y);
+      src.rgb = mix(src.rgb, uHazeCol, f * uHaze);
+    }
   }
   if (uBloom > 0.0) src.rgb += texture2D(tBloom, vUv).rgb * uBloom;
   // HDR 하이라이트만 부드럽게 압축. 채널별 클리핑으로 창빛·밝은 돌의 색이 사라지지 않게.
@@ -155,6 +177,12 @@ void main() {
     vec2 gp = floor(vUv * uRes) + uGrainSeed;
     float gn = fract(sin(dot(gp, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     c += gn * uGrain;
+  }
+  // 팔레트 양자화 + 4×4 순서 디더: 채널마다 uQuant.y 단계로 줄이고, 단계 사이는 픽셀 격자 무늬로 섞는다 (그라데이션이 픽셀 아트처럼)
+  if (uQuant.x > 0.0) {
+    vec3 cq = clamp(c, 0.0, 1.0);
+    vec3 q = floor(cq * uQuant.y + (bayer4(floor(vUv * uRes)) - 0.5) * uQuant.z + 0.5) / uQuant.y;
+    c = mix(cq, q, uQuant.x);
   }
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
@@ -207,7 +235,20 @@ export interface PresetDef {
   edgeFade: number; edgeCol: RGB;
   /** 필름 결 세기 (0 = 없음) */
   grain: number;
+  /** 대기 원근 배율 (1 = 기본). 기억층은 조금 더 아득하게, 전설층은 세피아가 이미 평평하게 눌러 덜 */
+  haze: number;
+  /**
+   * 팔레트 양자화 + 순서 디더: 채널당 단계 수와 섞는 세기 (0 = 끔). 전후 비교(docs/qa/book1_shots/p5/atmo/)에서 약하게(12~24 단계)
+   * 걸면 필름 결과 구분되지 않고, 10 단계 아래로 세게 걸면 잡티로 읽혀 기본은 모두 끔 — ?dither=16 처럼 켜서 비교한다.
+   * 단계 수는 층마다 남겨 둔다 (전설 = 굵은 인쇄, 기억 = 중간)
+   */
+  quantLevels: number; quant: number;
 }
+
+/** 시간층 프리셋이 없을 때 ('none' — 2권 이후 등)의 대기 원근 배율과 양자화 */
+const BASE_HAZE = 1;
+const BASE_QUANT_LEVELS = 24;
+const BASE_QUANT = 0;
 /**
  * 시간층 프리셋 — 정지 화면 한 장으로 층이 구분되게 (docs/BOOK1_PLAN.md §1.2·§9.1-3):
  * 현재 = 자연색·화로 주황·살짝 낮은 채도·어두운 비네트 / 전설 = 진한 황토 세피아·무거운 비네트·필름 결 /
@@ -217,16 +258,19 @@ export const PRESETS: Record<Exclude<GradePreset, 'none'>, PresetDef> = {
   present: {
     tint: [1.0, 0.9, 0.76], lift: [0.014, 0.005, 0], sat: 0.88, contrast: 1.06, vignette: 0.45, tintMix: 0.5,
     sepia: 0, sepiaCol: [1, 1, 1], edgeFade: 0, edgeCol: [1, 1, 1], grain: 0,
+    haze: 1, quantLevels: 24, quant: 0,
   },
   legend: {
     tint: [1.0, 0.86, 0.62], lift: [0.06, 0.04, 0.012], sat: 0.6, contrast: 0.95, vignette: 0.55, tintMix: 0.6,
     sepia: 0.82, sepiaCol: [1.14, 0.88, 0.56], edgeFade: 0, edgeCol: [1, 1, 1], grain: 0.075,
+    haze: 0.8, quantLevels: 12, quant: 0,
   },
   // 기억 = 채도 0.85·따뜻함 (docs/BOOK1_SHOTS.md §0) — 들뜬 따뜻한 검정, 살짝 낮은 대비, 가장자리가 오래된 종이빛으로 바램.
   // 도입·행동·결과 어디서나 같은 값 (낮밤 보정 위에 덧입혀진다)
   memory: {
     tint: [1.05, 0.97, 0.86], lift: [0.04, 0.028, 0.012], sat: 0.85, contrast: 0.93, vignette: 0.3, tintMix: 0.62,
     sepia: 0, sepiaCol: [1, 1, 1], edgeFade: 0.5, edgeCol: [0.96, 0.88, 0.74], grain: 0.03,
+    haze: 1.2, quantLevels: 18, quant: 0,
   },
 };
 const NO_PRESET: PresetDef = PRESETS.present;
@@ -234,17 +278,42 @@ const NO_PRESET: PresetDef = PRESETS.present;
 interface GpState {
   tint: THREE.Color; lift: THREE.Color; sat: number; contrast: number; vig: number; tintMix: number; amt: number;
   sepia: number; sepiaCol: THREE.Color; edge: number; edgeCol: THREE.Color; grain: number;
+  haze: number; qLevels: number; quant: number;
 }
 function makeGp(): GpState {
   return {
     tint: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), sat: 1, contrast: 1, vig: 0.25, tintMix: 0, amt: 0,
     sepia: 0, sepiaCol: new THREE.Color(1, 1, 1), edge: 0, edgeCol: new THREE.Color(1, 1, 1), grain: 0,
+    haze: BASE_HAZE, qLevels: BASE_QUANT_LEVELS, quant: BASE_QUANT,
   };
 }
 function copyGp(dst: GpState, src: GpState): void {
   dst.tint.copy(src.tint); dst.lift.copy(src.lift); dst.sat = src.sat; dst.contrast = src.contrast; dst.vig = src.vig; dst.tintMix = src.tintMix;
   dst.sepia = src.sepia; dst.sepiaCol.copy(src.sepiaCol); dst.edge = src.edge; dst.edgeCol.copy(src.edgeCol); dst.grain = src.grain;
+  dst.haze = src.haze; dst.qLevels = src.qLevels; dst.quant = src.quant;
 }
+
+/** URL 켜고 끄기 (?haze=0 · ?dither=0) — 없으면 켬 */
+const urlFlag = (key: string): boolean => {
+  try { return new URLSearchParams(location.search).get(key) !== '0'; } catch (e) { noteError('renderer:urlFlag', e); return true; }
+};
+/** ?dither=1: 층별 단계 수로 세기 1 의 양자화를 켠다 · ?dither=N (N ≥ 2): 채널당 N 단계로 강제 (비교용). 없거나 0 이면 null */
+const urlQuant = (): { levels: number; amt: number } | null => {
+  try {
+    const n = Number(new URLSearchParams(location.search).get('dither'));
+    return Number.isFinite(n) && n >= 1 ? { levels: n >= 2 ? Math.min(64, n) : 0, amt: 1 } : null;
+  } catch (e) { noteError('renderer:urlQuant', e); return null; }
+};
+
+/**
+ * 대기 원근 (docs/BOOK1_PLAN.md §11.2 P5-C): 초점보다 near 유닛 넘게 먼 곳부터 far 유닛까지 하늘색(scene.background)으로 최대 max 만큼 섞는다.
+ * 놀이 화면(50° 내려다봄)은 화면 맨 위도 초점보다 5 유닛 남짓이라 거의 그대로이고, 하늘이 보이는 낮은 컷의 원경만 물러난다.
+ * 높이: 땅(y=0)에서 진하고 falloff 유닛마다 1/e 로 옅어진다 (heightMix 만큼만 — 높은 탑 꼭대기도 조금은 옅다).
+ * 세기 = max × FX_PARAMS.haze × 시간층 프리셋 haze × 장 시간대 haze(scene.userData.haze, atmosphere.ts)
+ */
+export const HAZE_DEFAULTS = { near: 6, far: 50, max: 0.42, falloff: 5, heightMix: 0.5 };
+/** 안개색 = 하늘색을 이만큼 무채색 쪽으로 (0 = 하늘색 그대로) */
+const HAZE_DESAT = 0.4;
 
 export class PixelRenderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -285,6 +354,18 @@ export class PixelRenderer {
   private fxBloom = 0;
   private fxTilt = 0;
   private fxOutline = 0;
+  private fxHaze = 0;
+  private fxDither = 0;
+  /** 대기 원근 켜기/끄기 (?haze=0 으로 끄고 시작). 전후 비교·QA 용으로 공개 */
+  hazeEnabled = urlFlag('haze');
+  /** 팔레트 양자화·디더 켜기/끄기 (?dither=0 으로 끄고 시작) */
+  quantEnabled = urlFlag('dither');
+  /** 양자화 강제 (?dither=1 · ?dither=16 — 프리셋 세기 대신, levels 0 이면 층별 단계 수). null 이면 프리셋을 따른다 */
+  quantOverride: { levels: number; amt: number } | null = urlQuant();
+  /** 대기 원근 거리·세기·높이 (조정·QA 용으로 공개 — 기본 HAZE_DEFAULTS) */
+  readonly hazeCfg = { ...HAZE_DEFAULTS };
+  /** 초점(따라가는 대상)까지의 카메라 깊이 — 대기 원근의 기준 (follow 가 채움) */
+  private focusDepth = 60;
   private readonly focusTmp = new THREE.Vector3();
   private readonly postScene = new THREE.Scene();
   private readonly postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -330,6 +411,11 @@ export class PixelRenderer {
           tDepth: { value: this.rt.depthTexture }, uOutline: { value: 0 }, uDepthStep: { value: 0.6 / (CAMERA_FAR - CAMERA_NEAR) },
           uNight: { value: 0 }, uSepia: { value: 0 }, uSepiaCol: { value: this.effSepiaCol }, uEdgeFade: { value: 0 }, uEdgeCol: { value: this.effEdgeCol },
           uGrain: { value: 0 }, uGrainSeed: { value: 0 },
+          uHaze: { value: 0 }, uHazeCol: { value: new THREE.Color(0, 0, 0) },
+          uHazeDepth: { value: new THREE.Vector4(CAMERA_NEAR, CAMERA_FAR - CAMERA_NEAR, HAZE_DEFAULTS.near, HAZE_DEFAULTS.far) },
+          uHazeView: { value: new THREE.Vector4(-1, 1, -1, 1) }, uHazeWY: { value: new THREE.Vector4(0, 0, 0, 0) },
+          uHazeH: { value: new THREE.Vector3(HAZE_DEFAULTS.falloff, HAZE_DEFAULTS.heightMix, 60) },
+          uQuant: { value: new THREE.Vector3(0, BASE_QUANT_LEVELS, 1) },
         },
         vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: GRADE_FRAG,
@@ -517,6 +603,7 @@ export class PixelRenderer {
     // 직교 투영의 구도는 유지하면서 가까운 절단면이 전경을 잘라내지 않게 물러난다.
     const halfH = Math.max(this.camera.top, -this.camera.bottom) / this.camera.zoom;
     const dist = Math.max(this.dist, halfH * Math.max(0, this.up.y) / Math.max(.1, -this.forward.y) + 10);
+    this.focusDepth = dist;
     const far = Math.max(260, dist + 100);
     if (this.camera.far !== far) { this.camera.far = far; this.camera.updateProjectionMatrix(); }
     this.camera.position.copy(focus).addScaledVector(this.forward, -dist);
@@ -542,6 +629,9 @@ export class PixelRenderer {
     this.fxBloom = FX_PARAMS[level].bloom;
     this.fxTilt = FX_PARAMS[level].tilt;
     this.fxOutline = FX_PARAMS[level].outline;
+    this.fxHaze = FX_PARAMS[level].haze;
+    this.fxDither = FX_PARAMS[level].dither;
+    fxRuntime.level = level;
   }
   get fx(): FxLevel { return this.fxLevel; }
 
@@ -594,6 +684,7 @@ export class PixelRenderer {
       t.sat = d.sat; t.contrast = d.contrast; t.vig = d.vignette; t.tintMix = d.tintMix; t.amt = 1;
       t.sepia = d.sepia; t.sepiaCol.setRGB(d.sepiaCol[0], d.sepiaCol[1], d.sepiaCol[2]);
       t.edge = d.edgeFade; t.edgeCol.setRGB(d.edgeCol[0], d.edgeCol[1], d.edgeCol[2]); t.grain = d.grain;
+      t.haze = d.haze; t.qLevels = d.quantLevels; t.quant = d.quant;
     }
     this.gradePresetName = name;
     this.gpFade = Math.max(0, fadeSec);
@@ -617,7 +708,8 @@ export class PixelRenderer {
     this.gpClock = now;
     const k = this.gpFade <= 0 ? 1 : 1 - Math.exp(-dt / (this.gpFade * 0.4));
     if (c.amt !== t.amt || c.sat !== t.sat || c.vig !== t.vig || c.contrast !== t.contrast || c.tintMix !== t.tintMix
-      || c.sepia !== t.sepia || c.edge !== t.edge || c.grain !== t.grain) {
+      || c.sepia !== t.sepia || c.edge !== t.edge || c.grain !== t.grain
+      || c.haze !== t.haze || c.qLevels !== t.qLevels || c.quant !== t.quant) {
       c.amt += (t.amt - c.amt) * k; if (Math.abs(t.amt - c.amt) < 0.002) c.amt = t.amt;
       if (t.amt > 0) {
         c.sat += (t.sat - c.sat) * k; c.contrast += (t.contrast - c.contrast) * k; c.vig += (t.vig - c.vig) * k; c.tintMix += (t.tintMix - c.tintMix) * k;
@@ -631,11 +723,18 @@ export class PixelRenderer {
         if (Math.abs(t.vig - c.vig) < 0.002) c.vig = t.vig;
         if (Math.abs(t.contrast - c.contrast) < 0.002) c.contrast = t.contrast;
         if (Math.abs(t.tintMix - c.tintMix) < 0.002) c.tintMix = t.tintMix;
+        c.haze += (t.haze - c.haze) * k; c.qLevels += (t.qLevels - c.qLevels) * k; c.quant += (t.quant - c.quant) * k;
+        if (Math.abs(t.haze - c.haze) < 0.002) c.haze = t.haze;
+        if (Math.abs(t.qLevels - c.qLevels) < 0.05) c.qLevels = t.qLevels;
+        if (Math.abs(t.quant - c.quant) < 0.002) c.quant = t.quant;
       }
     }
     const a = c.amt;
     this.effTint.copy(g.tint);
     this.effLift.copy(g.lift);
+    this.presetHaze = BASE_HAZE + (c.haze - BASE_HAZE) * a;
+    this.presetQLevels = BASE_QUANT_LEVELS + (c.qLevels - BASE_QUANT_LEVELS) * a;
+    this.presetQuant = BASE_QUANT + (c.quant - BASE_QUANT) * a;
     if (a <= 0) return;
     this.effTint.lerp(c.tint, c.tintMix * a);
     this.effLift.lerp(c.lift, a * 0.8);
@@ -648,6 +747,36 @@ export class PixelRenderer {
   private presetSat = 1;
   private presetContrast = 1;
   private presetVig = 0.25;
+  private presetHaze = BASE_HAZE;
+  private presetQLevels = BASE_QUANT_LEVELS;
+  private presetQuant = BASE_QUANT;
+
+  /** 대기 원근·양자화 유니폼 (render 가 매 프레임 부른다, 할당 없음) */
+  private applyAtmosphere(): void {
+    const u = this.postMat.uniforms, sc = this.scene, cam = this.camera;
+    const bg = sc.background;
+    const sh = sc.userData.haze;
+    const sceneHaze = typeof sh === 'number' ? Math.max(0, sh) : 1;
+    const haze = this.hazeEnabled && bg instanceof THREE.Color ? this.fxHaze * this.presetHaze * sceneHaze * this.hazeCfg.max : 0;
+    u.uHaze.value = haze;
+    if (haze > 0) {
+      // 하늘색을 HAZE_DESAT 만큼 회색 쪽으로: 맑은 청록 하늘 그대로 섞으면 흙벽돌 원경이 차가운 푸른 막처럼 보였다 (먼지 낀 대기)
+      const hc = (u.uHazeCol.value as THREE.Color).copy(bg as THREE.Color);
+      const hl = hc.r * 0.3 + hc.g * 0.59 + hc.b * 0.11;
+      hc.setRGB(hc.r + (hl - hc.r) * HAZE_DESAT, hc.g + (hl - hc.g) * HAZE_DESAT, hc.b + (hl - hc.b) * HAZE_DESAT);
+      (u.uHazeDepth.value as THREE.Vector4).set(cam.near, cam.far - cam.near, this.hazeCfg.near, this.hazeCfg.far);
+      const z = cam.zoom || 1;
+      (u.uHazeView.value as THREE.Vector4).set(cam.left / z, cam.right / z, cam.bottom / z, cam.top / z);
+      const e = cam.matrixWorld.elements;
+      // 월드 y = 카메라 y + 오른쪽축.y·x + 위축.y·y + 앞축.y·깊이 (앞축 = -z 열)
+      (u.uHazeWY.value as THREE.Vector4).set(e[13], e[1], e[5], -e[9]);
+      (u.uHazeH.value as THREE.Vector3).set(this.hazeCfg.falloff, this.hazeCfg.heightMix, this.focusDepth);
+    }
+    const q = u.uQuant.value as THREE.Vector3;
+    const qo = this.quantOverride;
+    q.x = this.quantEnabled ? this.fxDither * (qo ? qo.amt : this.presetQuant) : 0;
+    q.y = Math.max(2, qo && qo.levels > 0 ? qo.levels : this.presetQLevels);
+  }
 
   toVista() {
     this.setTilt(18);
@@ -715,6 +844,7 @@ export class PixelRenderer {
     u.uSepia.value = this.gpCur.sepia * ga;
     u.uEdgeFade.value = this.gpCur.edge * ga;
     u.uGrain.value = this.gpCur.grain * ga;
+    this.applyAtmosphere();
     // 필름 결은 약 12fps 로 바뀐다. QA 시계 고정(shakeEnabled=false) 중에는 같은 화면이 나오게 멈춘다
     if (this.shakeEnabled && u.uGrain.value > 0) u.uGrainSeed.value = Math.floor(performance.now() / 83) % 977;
     // 밤 보정: 대기(atmosphere.ts)가 scene.userData.night 에 0~1 로 둔다

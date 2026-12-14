@@ -18,14 +18,18 @@ export interface TimeOfDay {
    * 등불 점광원 풀(gameLights.ts)도 이 값으로 켜진다. 없으면 0
    */
   night?: number;
+  /**
+   * 대기 원근 배율 (1 = 기본, 렌더러가 scene.userData.haze 로 읽는다). 새벽 물안개·저녁 먼지는 원경이 더 옅고, 한낮·밤은 덜하다. 없으면 1
+   */
+  haze?: number;
 }
 
 // 달빛 밤: 하늘은 깊은 남색이되 완전한 검정은 피하고, 달빛(차가운 키라이트)+보라빛 반구광으로 지면·윤곽이 읽히게
-const NIGHT: TimeOfDay = { sky: 0x101e52, sunColor: 0xa8c0ff, sunIntensity: 2.1, hemiColor: 0x6a7cd8, hemiGround: 0x34407c, hemiIntensity: 1.5, sunPos: [-10, 14, -6] };
-const NOON: TimeOfDay = { sunColor: 0xfffbe8, sunIntensity: 2.8, hemiColor: 0xfff8f0, hemiGround: 0x9a7448, hemiIntensity: 1.3, sunPos: [1, 20, 2] };
-const GOLDEN: TimeOfDay = { sunColor: 0xffd890, sunIntensity: 2.5, hemiColor: 0xffe8c8, hemiGround: 0x9c7a50, hemiIntensity: 1.6, sunPos: [12, 9, -8] };
-const DAWN: TimeOfDay = { sky: 0xe8a888, sunColor: 0xffc8a0, sunIntensity: 2.4, hemiColor: 0xf6d6c8, hemiGround: 0xa08068, hemiIntensity: 1.9, sunPos: [-14, 7, 8] };
-const DUSK: TimeOfDay = { sky: 0x7a4c6e, sunColor: 0xff9a60, sunIntensity: 2.2, hemiColor: 0xe0a8a8, hemiGround: 0x7a5658, hemiIntensity: 1.55, sunPos: [-12, 5, 6] };
+const NIGHT: TimeOfDay = { sky: 0x101e52, sunColor: 0xa8c0ff, sunIntensity: 2.1, hemiColor: 0x6a7cd8, hemiGround: 0x34407c, hemiIntensity: 1.5, sunPos: [-10, 14, -6], haze: 0.9 };
+const NOON: TimeOfDay = { sunColor: 0xfffbe8, sunIntensity: 2.8, hemiColor: 0xfff8f0, hemiGround: 0x9a7448, hemiIntensity: 1.3, sunPos: [1, 20, 2], haze: 0.85 };
+const GOLDEN: TimeOfDay = { sunColor: 0xffd890, sunIntensity: 2.5, hemiColor: 0xffe8c8, hemiGround: 0x9c7a50, hemiIntensity: 1.6, sunPos: [12, 9, -8], haze: 1.15 };
+const DAWN: TimeOfDay = { sky: 0xe8a888, sunColor: 0xffc8a0, sunIntensity: 2.4, hemiColor: 0xf6d6c8, hemiGround: 0xa08068, hemiIntensity: 1.9, sunPos: [-14, 7, 8], haze: 1.4 };
+const DUSK: TimeOfDay = { sky: 0x7a4c6e, sunColor: 0xff9a60, sunIntensity: 2.2, hemiColor: 0xe0a8a8, hemiGround: 0x7a5658, hemiIntensity: 1.55, sunPos: [-12, 5, 6], haze: 1.2 };
 const AFTERNOON: TimeOfDay = { sunColor: 0xffe0a8, sunIntensity: 2.5, hemiColor: 0xe8e0d0, hemiGround: 0x8a7050, hemiIntensity: 1.4, sunPos: [12, 10, 6] };
 
 /** 이 책·무대의 시간대 프리셋 (없으면 null) */
@@ -72,22 +76,22 @@ export interface ChapterTimeOfDay extends TimeOfDay {
  */
 const B1_NIGHT: ChapterTimeOfDay = {
   sky: 0x0c1538, sunColor: 0x8ea8ec, sunIntensity: 0.85, hemiColor: 0x4a5cae, hemiGround: 0x16182e, hemiIntensity: 0.5,
-  sunPos: [-10, 14, -6], fog: { color: 0x0e1840, density: 0.007 }, night: 1,
+  sunPos: [-10, 14, -6], fog: { color: 0x0e1840, density: 0.007 }, night: 1, haze: 0.9,
 };
 /** 1권 아침 (5장 새벽 디졸브 뒤): 낮게 깔린 따뜻한 햇빛, 맑은 살구빛 하늘 */
 const B1_MORNING: ChapterTimeOfDay = {
   sky: 0xf2c79a, sunColor: 0xffd8a8, sunIntensity: 2.4, hemiColor: 0xfde6cc, hemiGround: 0x9a7a58, hemiIntensity: 1.5,
-  sunPos: [-14, 8, 8], fog: null, night: 0,
+  sunPos: [-14, 8, 8], fog: null, night: 0, haze: 1.2,
 };
 /** 1권 새벽 (해 뜨기 직전): 장밋빛·잿빛 하늘, 낮게 깔린 분홍 빛 — 밤보다 밝고 아침보다 차갑다 */
 const B1_DAWN: ChapterTimeOfDay = {
   sky: 0xb07890, sunColor: 0xffb4a0, sunIntensity: 1.5, hemiColor: 0xb8a0c8, hemiGround: 0x3c3450, hemiIntensity: 1.05,
-  sunPos: [-14, 5, 8], fog: { color: 0x8a6c88, density: 0.005 }, night: 0.22,
+  sunPos: [-14, 5, 8], fog: { color: 0x8a6c88, density: 0.005 }, night: 0.22, haze: 1.4,
 };
 /** 1권 저녁 (12장 야곱의 장막·4장 첫 응시): 보랏빛 해 질 녘, 낮고 붉은 해 — 화로 불빛이 두드러질 만큼 어둑하되 인물·솥은 한눈에 */
 const B1_DUSK: ChapterTimeOfDay = {
   sky: 0x4a2c4e, sunColor: 0xffa070, sunIntensity: 1.7, hemiColor: 0x7a7cc0, hemiGround: 0x2e2a44, hemiIntensity: 0.92,
-  sunPos: [-12, 4, 6], fog: { color: 0x3a2644, density: 0.004 }, night: 0.3,
+  sunPos: [-12, 4, 6], fog: { color: 0x3a2644, density: 0.004 }, night: 0.3, haze: 1.2,
 };
 
 /** 시간대 프리셋 ('day' 는 null = 지역 기본) */

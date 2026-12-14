@@ -1,4 +1,14 @@
 import * as THREE from 'three';
+import { FX_PARAMS, fxRuntime } from './fx';
+
+/** 빛기둥 판 세기: 켜짐(부드럽게) → 머묾 → 거둠 (순수, t = 켜진 뒤 초) */
+export function shaftEnvelope(t: number): number {
+  if (t < 0) return 0;
+  if (t < SHAFT_IN) { const u = t / SHAFT_IN; return u * u * (3 - 2 * u); }
+  if (t < SHAFT_IN + SHAFT_HOLD) return 1;
+  const u = (t - SHAFT_IN - SHAFT_HOLD) / SHAFT_OUT;
+  return u >= 1 ? 0 : 1 - u * u * (3 - 2 * u);
+}
 
 export const PARTICLE_EFFECTS = [
   'collapse_dust',
@@ -50,12 +60,66 @@ interface Particle {
 
 const MAX_PARTICLES = 1000;
 
+// ── 신성한 순간의 빛기둥 판·먼지 (docs/BOOK1_PLAN.md §11.2 P5-C) ──
+// 점광원·그림자 없이 더하기 섞기 반투명 판 몇 장(위가 넓게 퍼짐) + 판 안을 천천히 떠도는 먼지 몇십 개. 1 드로우콜씩, 꺼져 있으면 그리지 않는다.
+// fx_divine_presence 를 아껴 쓰는 원칙(§9.5)에 맞춰, 그 효과음과 짝지어 크게 뿌리는 divine_beam_motes(≥ DIVINE_SHAFT_MIN_MOTES)에서만 켠다.
+/** 이만큼 이상 한 번에 뿌리는 divine_beam_motes 만 빛기둥 판을 켠다 (작은 성공 반짝임 12~14 개는 제외) */
+export const DIVINE_SHAFT_MIN_MOTES = 16;
+/** 빛기둥 판: 켜지는 시간 · 머무는 시간 · 거두는 시간 (초) */
+export const SHAFT_IN = 1.2;
+export const SHAFT_HOLD = 7;
+export const SHAFT_OUT = 2.5;
+const SHAFT_HEIGHT = 13;
+/** 판마다 [가로 오프셋, 아래 폭, 기울기(rad), 불투명도] — 아래(땅)에서 모여 위로 부채꼴로 퍼진다 */
+const SHAFT_PLANES: ReadonlyArray<readonly [number, number, number, number]> = [
+  [-0.55, 1.5, 0.2, 0.2],
+  [0.05, 2.4, 0.02, 0.14],
+  [0.6, 1.2, -0.17, 0.2],
+  [-0.15, 0.8, -0.07, 0.26],
+];
+const SHAFT_DUST = 36;
+/** 먼지가 떠도는 범위 (판 아래쪽 반경·높이) */
+const DUST_R = 1.4;
+const DUST_H = 6.5;
+
+/** 판 무늬: 가로는 가운데가 진하고 가장자리로 사라짐, 세로는 땅 쪽에서 살짝 페이드·위로 갈수록 진함 (한 번만 만든다) */
+function shaftTexture(): THREE.DataTexture {
+  const W = 16, H = 64;
+  const data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    const v = y / (H - 1);
+    const vk = Math.min(1, v / 0.1) * (0.4 + 0.6 * v) * (1 - Math.max(0, (v - 0.85) / 0.15) * 0.6);
+    for (let x = 0; x < W; x++) {
+      const u = Math.abs((x + 0.5) / W * 2 - 1);
+      const hk = Math.pow(Math.max(0, 1 - u), 1.6);
+      const o = (y * W + x) * 4;
+      data[o] = 255; data[o + 1] = 255; data[o + 2] = 255;
+      data[o + 3] = Math.round(255 * hk * vk);
+    }
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+interface Mote { ox: number; oy: number; oz: number; sp: number; ph: number }
+
 export class ParticleManager {
   readonly group: THREE.Group;
   private instancedMesh: THREE.InstancedMesh;
   private particles: Particle[];
   private dummy = new THREE.Object3D();
   private color = new THREE.Color();
+  /** 빛기둥 판 묶음 (자리 = 땅 위 기둥 밑동) */
+  private readonly shaft = new THREE.Group();
+  private readonly shaftMats: THREE.MeshBasicMaterial[] = [];
+  private readonly dustMesh: THREE.InstancedMesh;
+  private readonly dustMat: THREE.MeshBasicMaterial;
+  private readonly motes: Mote[] = [];
+  /** 빛기둥이 켜진 뒤 지난 시간 (초, <0 = 꺼짐) */
+  private shaftT = -1;
+  private shaftClock = 0;
 
   constructor() {
     this.group = new THREE.Group();
@@ -73,6 +137,41 @@ export class ParticleManager {
     this.instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.instancedMesh.count = 0;
     this.group.add(this.instancedMesh);
+
+    // 빛기둥 판·먼지 (무대 전환에도 그대로 — 재질·지오메트리는 한 번만)
+    const tex = shaftTexture();
+    const planeGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+    // 사다리꼴: 위 가장자리를 1.8 배로 벌려 하늘에서 쏟아지는 느낌 (빛기둥 entities/beam.ts 와 같은 방향)
+    const pp = planeGeo.getAttribute('position');
+    for (let i = 0; i < pp.count; i++) if (pp.getY(i) > 0.5) pp.setX(i, pp.getX(i) * 1.8);
+    for (const [ox, w, tilt, op] of SHAFT_PLANES) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffe2a0, map: tex, transparent: true, opacity: 0, depthWrite: false,
+        blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
+      });
+      mat.userData.op = op;
+      const m = new THREE.Mesh(planeGeo, mat);
+      m.position.set(ox, 0, -0.2);
+      m.rotation.z = tilt;
+      // 위가 넓게: 판 하나를 세로로 늘리고 가로는 아래 폭 그대로 (기울기로 부채꼴)
+      m.scale.set(w, SHAFT_HEIGHT, 1);
+      m.renderOrder = 2;
+      this.shaftMats.push(mat);
+      this.shaft.add(m);
+    }
+    this.dustMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.dustMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), this.dustMat, SHAFT_DUST);
+    this.dustMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.dustMesh.frustumCulled = false;
+    for (let i = 0; i < SHAFT_DUST; i++) {
+      // 결정적 배치 (QA 전후 비교가 같은 화면이 되게): 황금각 나선
+      const a = i * 2.39996, r = DUST_R * Math.sqrt((i + 0.5) / SHAFT_DUST);
+      this.motes.push({ ox: Math.cos(a) * r, oy: ((i * 0.618034) % 1) * DUST_H, oz: Math.sin(a) * r * 0.6, sp: 0.12 + ((i * 0.381966) % 1) * 0.2, ph: i * 1.7 });
+    }
+    this.shaft.add(this.dustMesh);
+    this.shaft.visible = false;
+    this.shaft.name = 'divine_shaft';
+    this.group.add(this.shaft);
 
     this.particles = new Array(MAX_PARTICLES);
     for (let i = 0; i < MAX_PARTICLES; i++) {
@@ -108,6 +207,8 @@ export class ParticleManager {
   ): void {
     const eff = resolveEffect(effect);
     let count = 0;
+    // 부르심·천사처럼 fx_divine_presence 와 짝지어 크게 뿌리는 강림 입자: 기둥 밑동(뿌린 자리 4 유닛 아래, 땅 위)에 빛기둥 판을 켠다
+    if (eff === 'divine_beam_motes' && amount >= DIVINE_SHAFT_MIN_MOTES) this.divineLight(x, Math.max(0, y - 4), z);
 
     for (let i = 0; i < MAX_PARTICLES && count < amount; i++) {
       const p = this.particles[i];
@@ -405,8 +506,54 @@ export class ParticleManager {
     }
   }
 
+  /**
+   * 신성한 순간의 빛기둥 판·먼지를 (x, groundY, z) 밑동에 켠다. 이미 켜져 있으면 자리를 옮기고 머무는 시간을 다시 센다.
+   * 효과 단계가 낮음·끔이면(FX_PARAMS.godRays) 아무것도 하지 않는다
+   */
+  divineLight(x: number, groundY: number, z: number): void {
+    if (!FX_PARAMS[fxRuntime.level].godRays) return;
+    this.shaft.position.set(x, groundY, z);
+    // 켜지는 중·머무는 중이면 그 세기에서 이어 가고, 거두는 중·꺼짐이면 처음부터 켠다
+    this.shaftT = this.shaftT >= 0 && this.shaftT < SHAFT_IN + SHAFT_HOLD ? Math.min(this.shaftT, SHAFT_IN) : 0;
+    this.shaft.visible = true;
+  }
+  /** 빛기둥 판 세기 0~1 (꺼짐 = 0, QA·테스트용) */
+  get divineStrength(): number { return this.shaftT < 0 ? 0 : shaftEnvelope(this.shaftT); }
+
+  /** 빛기둥 판·먼지 한 걸음 (할당 없음) */
+  private updateShaft(dt: number): void {
+    if (this.shaftT < 0) return;
+    if (!FX_PARAMS[fxRuntime.level].godRays) { this.shaftT = -1; this.shaft.visible = false; return; }
+    this.shaftT += dt;
+    this.shaftClock += dt;
+    if (this.shaftT >= SHAFT_IN + SHAFT_HOLD + SHAFT_OUT) { this.shaftT = -1; this.shaft.visible = false; return; }
+    const k = shaftEnvelope(this.shaftT);
+    const t = this.shaftClock;
+    for (let i = 0; i < this.shaftMats.length; i++) {
+      const m = this.shaftMats[i];
+      // 판마다 다른 박자로 아주 느리게 숨 쉰다
+      m.opacity = (m.userData.op as number) * k * (0.85 + 0.15 * Math.sin(t * 0.9 + i * 1.9));
+    }
+    this.dustMat.opacity = 0.9 * k;
+    for (let i = 0; i < SHAFT_DUST; i++) {
+      const d = this.motes[i];
+      // 떠오르다 위에서 다시 아래로 (빛 속에 머무는 먼지): 천천히 오르며 좌우로 흔들림, 반짝임은 크기로
+      const y = (d.oy + t * d.sp) % DUST_H;
+      const tw = 0.55 + 0.45 * Math.sin(t * 2.3 + d.ph);
+      const edge = Math.min(1, y / 0.6, (DUST_H - y) / 1.2);
+      this.dummy.position.set(d.ox * (0.55 + 0.45 * y / DUST_H) + Math.sin(t * 0.7 + d.ph) * 0.12, y, d.oz + Math.cos(t * 0.6 + d.ph) * 0.08);
+      const s = tw * Math.max(0, edge);
+      this.dummy.scale.set(s, s, s);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.updateMatrix();
+      this.dustMesh.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.dustMesh.instanceMatrix.needsUpdate = true;
+  }
+
   /** 프레임 업데이트 (제로 힙 할당) */
   update(dt: number): void {
+    this.updateShaft(dt);
     let activeCount = 0;
 
     for (let i = 0; i < MAX_PARTICLES; i++) {
@@ -460,10 +607,17 @@ export class ParticleManager {
     }
     this.instancedMesh.count = 0;
     this.instancedMesh.instanceMatrix.needsUpdate = true;
+    this.shaftT = -1;
+    this.shaft.visible = false;
   }
 
   dispose(): void {
     this.clear();
+    const pm = this.shaftMats[0];
+    if (pm) { pm.map?.dispose(); (this.shaft.children[0] as THREE.Mesh).geometry.dispose(); }
+    for (const m of this.shaftMats) m.dispose();
+    this.dustMat.dispose();
+    this.dustMesh.geometry.dispose();
     this.instancedMesh.geometry.dispose();
     if (Array.isArray(this.instancedMesh.material)) {
       this.instancedMesh.material.forEach((m) => m.dispose());

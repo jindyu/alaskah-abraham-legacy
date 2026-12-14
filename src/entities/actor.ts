@@ -3,6 +3,15 @@ import { VoxelBuilder } from '../world/voxel';
 import { PAL } from '../world/palette';
 import { getCast, type CastMember } from './cast';
 import { npcLook, type NpcLook } from './variation';
+import { contactShadow, isContactShadow } from './contactShadow';
+
+/** 인물 부위 빌더: 관절 피벗이 원점이라 정점 AO 의 '원점 아래 = 땅' 은 끈다 (부위끼리의 접합부 AO 는 그대로). 말풍선 같은 표식은 AO 자체를 끈다 */
+function vb(seed: number, ao = true): VoxelBuilder {
+  const b = new VoxelBuilder(seed, false);
+  b.aoGround = false;
+  if (!ao) b.vertexAo = false;
+  return b;
+}
 
 /** 화면에서 인물이 작다는 감사 지적 반영: 모든 인물 공통 확대 (픽셀 격자는 그대로, 모델 단위만 키움) */
 export const ACTOR_PRESENCE = 1.12;
@@ -44,6 +53,7 @@ export class Actor {
   private wingsRight?: THREE.Group;
   private halo?: THREE.Group;
   private ropeMesh?: THREE.Group;
+  private contact?: THREE.Mesh;
 
   private pose: ActorPose = 'stand';
   private walkTime = 0;
@@ -69,18 +79,18 @@ export class Actor {
     this.root.scale.set(s, s, s);
 
     // ── 다리 ──
-    const legBuilderL = new VoxelBuilder(11, false);
+    const legBuilderL = vb(11);
     legBuilderL.box(0, -0.3, 0, 0.2, 0.6, 0.22, c.skinColor, { tex: 'soil' });
     this.leftLeg.add(legBuilderL.build());
     this.leftLeg.position.set(-0.14, 0.6, 0);
 
-    const legBuilderR = new VoxelBuilder(11, false);
+    const legBuilderR = vb(11);
     legBuilderR.box(0, -0.3, 0, 0.2, 0.6, 0.22, c.skinColor, { tex: 'soil' });
     this.rightLeg.add(legBuilderR.build());
     this.rightLeg.position.set(0.14, 0.6, 0);
 
     // ── 몸통 (튜닉 + 허리띠) ──
-    const bodyBuilder = new VoxelBuilder(11, false);
+    const bodyBuilder = vb(11);
     // 튜닉
     bodyBuilder.box(0, 0.35, 0, 0.52, 0.7, 0.32, c.tunicColor, { tex: 'fabricCream' });
     // 허리띠
@@ -117,13 +127,13 @@ export class Actor {
     this.body.position.set(0, 0.6, 0);
 
     // ── 팔 ──
-    const armBuilderL = new VoxelBuilder(11, false);
+    const armBuilderL = vb(11);
     armBuilderL.box(0, -0.25, 0, 0.15, 0.55, 0.18, c.tunicColor, { tex: 'fabricCream' });
     armBuilderL.box(0, -0.5, 0, 0.13, 0.15, 0.15, c.skinColor);
     this.leftArm.add(armBuilderL.build());
     this.leftArm.position.set(-0.35, 0.6, 0);
 
-    const armBuilderR = new VoxelBuilder(11, false);
+    const armBuilderR = vb(11);
     armBuilderR.box(0, -0.25, 0, 0.15, 0.55, 0.18, c.tunicColor, { tex: 'fabricCream' });
     armBuilderR.box(0, -0.5, 0, 0.13, 0.15, 0.15, c.skinColor);
     this.rightArm.add(armBuilderR.build());
@@ -134,7 +144,7 @@ export class Actor {
     this.rightArm.add(this.propContainer);
 
     // ── 머리 (얼굴 + 머리카락 + 수염 + 두건) ──
-    const headBuilder = new VoxelBuilder(11, false);
+    const headBuilder = vb(11);
     // 얼굴
     headBuilder.box(0, 0.22, 0, 0.38, 0.38, 0.38, c.skinColor);
     // 눈 (검은 픽셀)
@@ -189,7 +199,7 @@ export class Actor {
       const wingMat = { tex: 'fabricCream' as const };
       // 좌측 날개
       const leftWingGroup = new THREE.Group();
-      const lb = new VoxelBuilder(11, false);
+      const lb = vb(11);
       lb.box(-0.15, 0.25, -0.15, 0.12, 0.45, 0.12, 0xffffff, wingMat);
       lb.box(-0.32, 0.50, -0.22, 0.10, 0.65, 0.30, 0xffffff, wingMat);
       lb.box(-0.48, 0.72, -0.26, 0.08, 0.75, 0.26, 0xffffff, wingMat);
@@ -204,7 +214,7 @@ export class Actor {
 
       // 우측 날개
       const rightWingGroup = new THREE.Group();
-      const rb = new VoxelBuilder(11, false);
+      const rb = vb(11);
       rb.box(0.15, 0.25, -0.15, 0.12, 0.45, 0.12, 0xffffff, wingMat);
       rb.box(0.32, 0.50, -0.22, 0.10, 0.65, 0.30, 0xffffff, wingMat);
       rb.box(0.48, 0.72, -0.26, 0.08, 0.75, 0.26, 0xffffff, wingMat);
@@ -219,7 +229,7 @@ export class Actor {
 
       // 황금 후광 (Halo)
       const haloGroup = new THREE.Group();
-      const hb = new VoxelBuilder(9, false);
+      const hb = vb(9);
       hb.box(0, 0.58, 0.2, 0.46, 0.07, 0.07, 0xffe98a);
       hb.box(0, 0.58, -0.2, 0.46, 0.07, 0.07, 0xffe98a);
       hb.box(-0.23, 0.58, 0, 0.07, 0.07, 0.46, 0xffe98a);
@@ -230,7 +240,7 @@ export class Actor {
     }
 
     // 결박용 밧줄 메쉬 (기본 숨김)
-    const ropeB = new VoxelBuilder(11, false);
+    const ropeB = vb(11);
     ropeB.box(0, 0.35, 0, 0.56, 0.34, 0.36, 0x7c5535, { tex: 'soil' });
     this.ropeMesh = ropeB.build();
     this.ropeMesh.visible = false;
@@ -245,6 +255,9 @@ export class Actor {
     this.root.add(this.leftLeg);
     this.root.add(this.rightLeg);
     this.root.add(this.body);
+    // 발밑 접촉 그림자 (공유 지오메트리·재질, root 의 scale 을 따라감)
+    this.contact = contactShadow(0.42, 0.34);
+    this.root.add(this.contact);
 
     if (c.defaultProp) {
       this.attachProp(c.defaultProp);
@@ -254,6 +267,8 @@ export class Actor {
   setPose(pose: ActorPose): void {
     this.pose = pose;
     this.resetJoints();
+    // 쓰러진 자세는 root 가 눕혀져 그림자 판이 세워지므로 숨긴다
+    if (this.contact) this.contact.visible = pose !== 'fallen';
 
     switch (pose) {
       case 'kneel':
@@ -494,6 +509,7 @@ export class Actor {
   rotate(degrees: number): void {
     const rad = (degrees * Math.PI) / 180;
     this.root.rotation.z = rad;
+    if (this.contact) this.contact.visible = this.pose !== 'fallen' && Math.abs(rad) < 0.35;
   }
 
   swingEquippedAction(face?: 'up' | 'down' | 'left' | 'right'): void {
@@ -506,7 +522,7 @@ export class Actor {
     this.detachProp();
     this.currentProp = propId;
 
-    const pb = new VoxelBuilder(11, false);
+    const pb = vb(11);
     switch (propId) {
       case 'axe':
         // 도끼 자루
@@ -595,7 +611,7 @@ export class Actor {
     this.clearBubble();
     this.emote = { type, life: duration };
 
-    const bb = new VoxelBuilder(9, false);
+    const bb = vb(9, false);
     // 흰색 바탕 타일
     bb.box(0, 0, 0, 0.4, 0.4, 0.06, 0xffffff);
 
@@ -654,7 +670,7 @@ export class Actor {
     this.detachProp();
     this.clearBubble();
     this.root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
+      if (obj instanceof THREE.Mesh && !isContactShadow(obj)) {
         obj.geometry?.dispose();
       }
     });

@@ -153,6 +153,7 @@ export class ArkDoor {
     this.gap.position.set(ax + dx, 0.94 + 0.875, az + z + 0.11);
     // 선체와 같은 나무 질감의 세로 널빤지 문짝 + 가로대·쇠 손잡이 (경첩 기준 좌표)
     const lb = new VoxelBuilder(7711, false);
+    lb.aoGround = false; // 경첩 기준 좌표 — 원점 아래는 땅이 아니다
     for (let i = 0; i < 5; i++) lb.box(0.11 + i * 0.22, 0, 0, 0.215, 1.75, 0.08, PAL.wood[2 + i % 2], { tex: 'wood', ao: false, jitter: 0.05 });
     for (const y of [0.3, 1.3]) lb.box(0.55, y, 0.05, 1.1, 0.12, 0.05, PAL.wood[1], { tex: 'wood', ao: false });
     for (const y of [0.34, 1.34]) lb.box(0.06, y, 0.08, 0.14, 0.05, 0.02, PAL.stone[1], { tex: 'metal', ao: false, jitter: 0 });

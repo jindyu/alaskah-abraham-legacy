@@ -7,6 +7,7 @@ import { fbm, hash2, valueNoise } from '../../core/rng';
 import { buildZiggurat } from '../props/urProps';
 import { buildFarField, tintColor } from './common';
 import { VoxelCrowd, fillRect } from './crowd';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export interface FurnaceStage {
   root: THREE.Group;
@@ -32,7 +33,6 @@ export interface FurnaceStage {
   };
   garden: {
     group: THREE.Group;
-    springLight: THREE.PointLight;
     show: () => void;
     hide: () => void;
   };
@@ -44,7 +44,6 @@ export interface FurnaceStage {
   spectatorSpot: THREE.Vector3;
   /** 가족석 절대 자리 (y=1.2 테라스 위). 데라는 난간 앞 한가운데, 나머지는 2m 이상 떨어져 단독 샷이 가능하다 */
   family: FurnaceFamilyAnchors;
-  braziers: THREE.PointLight[];
   /** 관람석·길가 군중 */
   crowd: VoxelCrowd;
   updateAnimations(dt: number, time: number): void;
@@ -66,16 +65,29 @@ const FURNACE_HALF = 24; // 48x48m
 /** 돔 가마 치수: 중심(x,z), 바깥 반지름 r, 높이 h, 벽 두께, 아궁이 반폭·높이, 숯 바닥 높이, 아궁이 바깥면 z */
 const KILN = { x: 0, z: -3.5, r: 3.3, h: 5.4, wall: 0.72, mouthHalf: 1.3, mouthH: 2.6, bed: 0.3, mouthZ: -0.2 };
 
+/** 청동 화로 자리. 화로 빛은 점광원 대신 바닥 텍스처에 구운 빛웅덩이(반지름 BRAZIER_GLOW_R)로 */
+const BRAZIER_SPOTS: ReadonlyArray<{ x: number; z: number }> = [
+  { x: -5.5, z: 2.0 },
+  { x: 5.5, z: 2.0 },
+  { x: -6.5, z: -8.0 },
+  { x: 6.5, z: -8.0 },
+];
+const BRAZIER_GLOW_R = 3.2;
+
 /** 가마 갱신용 버퍼 (프레임마다 새로 만들지 않는다) */
 const _m4 = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
+/** 아궁이 빛 깜박임이 바뀌는 횟수(초당). 매 프레임 바꾸면 빛 유니폼 업로드가 프로그램 수만큼 늘어난다 */
+const FLICKER_HZ = 12;
 
 interface Kiln {
   group: THREE.Group;
   fire: THREE.Group;
+  /** 청동 화로 불 상자 (숯과 재질 공유, 무대 root 에 단다) */
+  brazierFlames: THREE.InstancedMesh;
   flameLight: THREE.PointLight;
   backLight: THREE.PointLight;
   mouthLight: THREE.PointLight;
@@ -150,6 +162,19 @@ function buildKiln(): Kiln {
   const COALS = 70;
   const coals = new THREE.InstancedMesh(box, coalMat, COALS);
   const cc = new THREE.Color();
+  // 청동 화로 4기의 불 상자: 숯과 같은 지오메트리·발광 재질을 나눠 쓰는 인스턴스 (점광원 없이도 달아올라 보이게, 재질 추가 없음).
+  // 가마 묶음 밖(무대 root)에 단다 — 샷 검사가 가마 묶음의 경계 상자로 가마 크기를 재므로
+  const brazierFlames = new THREE.InstancedMesh(box, coalMat, BRAZIER_SPOTS.length);
+  brazierFlames.name = 'furnace_brazier_flames';
+  for (let b = 0; b < BRAZIER_SPOTS.length; b++) {
+    _p.set(BRAZIER_SPOTS[b].x, 1.15, BRAZIER_SPOTS[b].z);
+    _s.set(0.7, 0.18, 0.7);
+    brazierFlames.setMatrixAt(b, _m4.compose(_p, _q.identity(), _s));
+    // 선형 색, 빨강만 1 을 넘게: 옛 점광원을 받던 때처럼 붉게 달아올라 번짐(bloom)이 걸리게 (초록·파랑이 크면 번짐이 살구색으로 바랜다)
+    brazierFlames.setColorAt(b, b & 1 ? cc.setRGB(1.4, 0.12, 0.025) : cc.setRGB(1.5, 0.09, 0.02));
+  }
+  brazierFlames.instanceMatrix.needsUpdate = true;
+  if (brazierFlames.instanceColor) brazierFlames.instanceColor.needsUpdate = true;
   for (let i = 0; i < COALS; i++) {
     const a = hash2(i, 3, 951) * Math.PI * 2, rr = Math.sqrt(hash2(i, 5, 953)) * (K.r - K.wall - 0.25);
     const w = 0.3 + hash2(i, 7, 955) * 0.3;
@@ -221,27 +246,39 @@ function buildKiln(): Kiln {
   group.add(sparks);
 
   // ── 열기 아지랑이: 아궁이 위·꼭대기 위로 일렁이는 엷은 막 (꼭짓점을 제자리에서 흔든다) ──
-  const hazeMat = new THREE.MeshBasicMaterial({ color: 0xffc890, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true, toneMapped: false });
-  const hazes: Array<{ geo: THREE.PlaneGeometry; base: Float32Array }> = [];
-  const addHaze = (x: number, y: number, z: number, w: number, h: number): void => {
+  // forceSinglePass: 투명+양면 재질은 three 가 뒷면·앞면 두 번 그리며 그때마다 needsUpdate 로 프로그램 매개변수를 다시 만든다
+  // (프레임마다 메시당 2회 getParameters → 할당). 가산 혼합이라 그리는 순서가 결과를 바꾸지 않으므로 한 번에 양면을 그린다.
+  const hazeMat = new THREE.MeshBasicMaterial({ color: 0xffc890, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, vertexColors: true, toneMapped: false });
+  // 두 막(아궁이 위·꼭대기 위)을 한 지오메트리로 합쳐 드로우콜 하나로 그린다
+  const hazePart = (x: number, y: number, z: number, w: number, h: number, phase: number): THREE.BufferGeometry => {
     const geo = new THREE.PlaneGeometry(w, h, 6, 14);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     const col = new Float32Array(pos.count * 4);
+    const ph = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) {
       const u = pos.getX(i) / (w / 2), v = pos.getY(i) / h + 0.5;
       const a = Math.max(0, 1 - u * u) * Math.sin(Math.PI * v);
       col[i * 4] = 1; col[i * 4 + 1] = 0.8; col[i * 4 + 2] = 0.6; col[i * 4 + 3] = a;
+      // 일렁임 위상: 막 안의 높이(로컬 y) + 막마다 다른 값 — 합친 뒤에도 옛 모양 그대로
+      ph[i] = pos.getY(i) * 3.2 + phase;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
-    const m = new THREE.Mesh(geo, hazeMat);
-    m.position.set(x, y + h / 2, z);
-    m.frustumCulled = false;
-    m.renderOrder = 2;
-    group.add(m);
-    hazes.push({ geo, base: Float32Array.from(pos.array as Float32Array) });
+    geo.setAttribute('hazePhase', new THREE.BufferAttribute(ph, 1));
+    geo.translate(x, y + h / 2, z);
+    return geo;
   };
-  addHaze(0, K.mouthH - 0.3, fz + 0.5, K.mouthHalf * 2.6, 3.4);
-  addHaze(K.x, K.h, K.z, 2.2, 2.4);
+  const hazeGeo = mergeGeometries([
+    hazePart(0, K.mouthH - 0.3, fz + 0.5, K.mouthHalf * 2.6, 3.4, 0),
+    hazePart(K.x, K.h, K.z, 2.2, 2.4, 1),
+  ], false)!;
+  const hazePhase = (hazeGeo.attributes.hazePhase as THREE.BufferAttribute).array as Float32Array;
+  hazeGeo.deleteAttribute('hazePhase'); // 셰이더에는 안 보낸다 (CPU 쪽 위상표로만)
+  const hazeBase = Float32Array.from(hazeGeo.attributes.position.array as Float32Array);
+  const hazeMesh = new THREE.Mesh(hazeGeo, hazeMat);
+  hazeMesh.name = 'furnace_haze';
+  hazeMesh.frustumCulled = false;
+  hazeMesh.renderOrder = 2;
+  group.add(hazeMesh);
 
   // ── 빛: 안의 불빛·뒤쪽 빛·아궁이에서 군중을 비추는 주황빛 ──
   const flameLight = new THREE.PointLight(0xff4800, 6.0, 24);
@@ -263,24 +300,34 @@ function buildKiln(): Kiln {
   const update = (dt: number, time: number): void => {
     const d = Math.min(0.1, Math.max(0, dt));
     heat[0] += (heat[1] - heat[0]) * Math.min(1, d / heat[2] * 2.5);
+    // 목표에 거의 닿으면 붙인다 (끝없이 조금씩 바뀌어 빛 유니폼을 매 프레임 다시 올리지 않게)
+    if (Math.abs(heat[1] - heat[0]) < 0.002) heat[0] = heat[1];
     const H = heat[0];
     const vis = fire.visible;
-    // 불혀
+    // 불혀: 행렬을 인스턴스 배열에 직접 쓴다 (Euler XYZ 회전 × 축척 + 위치 — Matrix4.compose 와 같은 값, 중간 객체 없음)
+    const im = tongues.instanceMatrix.array as Float32Array;
     for (let i = 0; i < TONGUES; i++) {
       const o = i * 8;
       const ph = tg[o + 5];
       const f = 0.62 + 0.38 * Math.sin(time * (5.5 + (i % 5)) + ph) * Math.sin(time * 2.3 + ph * 1.7);
       const hh = tg[o + 4] * Math.max(0.05, H) * f;
       const w = tg[o + 3] * (0.75 + 0.25 * Math.sin(time * 7 + ph)) * (H < 0.4 ? 0.6 + H : 1);
-      _p.set(tg[o] + Math.sin(time * 3 + ph) * 0.06, tg[o + 1], tg[o + 2]);
-      _q.setFromEuler(_e.set(tg[o + 6] + Math.sin(time * 2.6 + ph) * 0.1, ph, tg[o + 7] + Math.sin(time * 3.1 + ph) * 0.12));
-      _s.set(w, hh, w);
-      tongues.setMatrixAt(i, _m4.compose(_p, _q, _s));
+      const rx = tg[o + 6] + Math.sin(time * 2.6 + ph) * 0.1, rz = tg[o + 7] + Math.sin(time * 3.1 + ph) * 0.12;
+      const a = Math.cos(rx), b = Math.sin(rx), c = Math.cos(ph), d = Math.sin(ph), e = Math.cos(rz), fz2 = Math.sin(rz);
+      const ae = a * e, af = a * fz2, be = b * e, bf = b * fz2;
+      const m = i * 16;
+      im[m] = c * e * w; im[m + 1] = (af + be * d) * w; im[m + 2] = (bf - ae * d) * w; im[m + 3] = 0;
+      im[m + 4] = -c * fz2 * hh; im[m + 5] = (ae - bf * d) * hh; im[m + 6] = (be + af * d) * hh; im[m + 7] = 0;
+      im[m + 8] = d * w; im[m + 9] = -b * c * w; im[m + 10] = a * c * w; im[m + 11] = 0;
+      im[m + 12] = tg[o] + Math.sin(time * 3 + ph) * 0.06; im[m + 13] = tg[o + 1]; im[m + 14] = tg[o + 2]; im[m + 15] = 1;
     }
     tongues.instanceMatrix.needsUpdate = true;
-    // 빛 깜박임
-    const fl = 0.85 + 0.15 * Math.sin(time * 13.1) * Math.sin(time * 7.7 + 1.3);
-    flameLight.intensity = (vis ? 6.0 : 3.5) * Math.max(0.15, H) * fl;
+    // 빛 깜박임: 점광원 값이 바뀌면 three 가 빛을 받는 셰이더 프로그램마다 빛 유니폼을 다시 올린다(프레임 할당의 큰 몫).
+    // 그래서 깜박임은 군중을 비추는 아궁이 빛 하나에만, 그것도 FLICKER_HZ 계단으로만 바꾼다 (느린 너울이라 눈으로는 같다).
+    // 가마 안 불빛은 불기운만 따른다 — 너울대는 불혀가 이미 움직임을 준다. 장미 동산(불 꺼짐)일 때는 옛 샘물 빛만큼 밝게.
+    const tq = Math.floor(time * FLICKER_HZ) / FLICKER_HZ;
+    const fl = 0.85 + 0.15 * Math.sin(tq * 13.1) * Math.sin(tq * 7.7 + 1.3);
+    flameLight.intensity = (vis ? 6.0 : 7.5) * Math.max(0.15, H);
     mouthLight.intensity = vis ? 14 * Math.max(0.12, H) * fl : 0;
     // 불티
     spawnAcc += d * (vis ? 26 * H * H + 3 : 0);
@@ -304,17 +351,17 @@ function buildKiln(): Kiln {
     }
     (sparkGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     // 열기 아지랑이 (가로로 일렁임)
-    for (let k = 0; k < hazes.length; k++) {
-      const hz = hazes[k];
-      const pos = hz.geo.attributes.position as THREE.BufferAttribute;
-      const arr = pos.array as Float32Array, b = hz.base;
-      for (let i = 0; i < arr.length; i += 3) arr[i] = b[i] + Math.sin(b[i + 1] * 3.2 - time * 5.5 + k) * 0.09 * (0.4 + H * 0.6);
+    {
+      const pos = hazeGeo.attributes.position as THREE.BufferAttribute;
+      const arr = pos.array as Float32Array;
+      const amp = 0.09 * (0.4 + H * 0.6), tw = time * 5.5;
+      for (let v = 0, i = 0; i < arr.length; v++, i += 3) arr[i] = hazeBase[i] + Math.sin(hazePhase[v] - tw) * amp;
       pos.needsUpdate = true;
     }
     hazeMat.opacity = 0.11 * Math.min(1.5, H);
   };
   update(0, 0);
-  return { group, fire, flameLight, backLight, mouthLight, setHeat, update };
+  return { group, fire, brazierFlames, flameLight, backLight, mouthLight, setHeat, update };
 }
 
 /** 우르 풀무불 광장의 그을린 석판, 바벨 황실 보도, 화염 균열 지면 생성 (TD=16 고해상도) */
@@ -398,6 +445,20 @@ function buildFurnaceGround(): THREE.Mesh {
       // 청동 화로 둘레 원형 상감 (금색 원 + 청색 점)
       const dRing = Math.abs(Math.hypot(x, z - 4.0) - 5.2);
       if (dRing < 0.14 && (z > 0)) c = 0xd4a024;
+      // 화로 빛웅덩이 (구움): 옛 점광원(0xff6610, 세기 2, 높이 1.4, 닿는 거리 10)이 바닥에 주던 빛을 해·하늘빛(약 2.8)에 견준 비율로 곱한다
+      for (let b = 0; b < BRAZIER_SPOTS.length; b++) {
+        const r2 = (x - BRAZIER_SPOTS[b].x) ** 2 + (z - BRAZIER_SPOTS[b].z) ** 2;
+        if (r2 >= BRAZIER_GLOW_R * BRAZIER_GLOW_R) continue;
+        const win = 1 - (r2 / (BRAZIER_GLOW_R * BRAZIER_GLOW_R)) ** 2;
+        const e = (2 / (1.96 + r2)) * win * win / 2.8;
+        // 1/8 단계로 양자화해 픽셀 아트 띠처럼 (매끈한 그러데이션은 복셀 바닥에서 뿌옇게 보인다)
+        const q = Math.round(e * 8) / 8;
+        if (q <= 0) continue;
+        const cr = Math.min(255, ((c >> 16) & 255) * (1 + q * 1.0)) | 0;
+        const cg = Math.min(255, ((c >> 8) & 255) * (1 + q * 0.4)) | 0;
+        const cb = Math.min(255, (c & 255) * (1 + q * 0.06)) | 0;
+        c = (cr << 16) | (cg << 8) | cb;
+      }
       px.set(i, j, c);
     }
   }
@@ -494,24 +555,20 @@ export function buildUrFurnaceStage(): FurnaceStage {
 
   gardenGroup.add(gb.build());
 
-  const springLight = new THREE.PointLight(0x80deea, 0, 16);
-  springLight.position.set(0, 1.8, 0);
-  gardenGroup.add(springLight);
+  // 샘물 빛은 점광원을 따로 두지 않는다: 가마 안 불빛(flameLight, 거의 같은 자리)을 맑은 물빛으로 바꿔 쓴다 (점광원 하나 절약)
 
   gardenGroup.visible = false;
   root.add(gardenGroup);
 
   const gardenApi = {
     group: gardenGroup,
-    springLight,
     show: () => {
       gardenGroup.visible = true;
       innerFireMesh.visible = false;
       flameLight.color.setHex(0x80deea);
-      flameLight.intensity = 3.5;
+      flameLight.intensity = 7.5; // 옛 불빛 3.5 + 샘물 빛 4.0
       backLight.color.setHex(0xffffff);
       backLight.intensity = 2.5;
-      springLight.intensity = 4.0;
     },
     hide: () => {
       gardenGroup.visible = false;
@@ -520,7 +577,6 @@ export function buildUrFurnaceStage(): FurnaceStage {
       flameLight.intensity = 6.0;
       backLight.color.setHex(0xffaa10);
       backLight.intensity = 4.0;
-      springLight.intensity = 0;
     },
   };
 
@@ -582,27 +638,16 @@ export function buildUrFurnaceStage(): FurnaceStage {
   root.add(spectatorGroup);
   col.addBox(-11.6, -8.4, -3.8, 5.4);
 
-  // 청동 화로 4기
-  const braziers: THREE.PointLight[] = [];
-  const brazierSpots = [
-    { x: -5.5, z: 2.0 },
-    { x: 5.5, z: 2.0 },
-    { x: -6.5, z: -8.0 },
-    { x: 6.5, z: -8.0 },
-  ];
-
-  for (const bSpot of brazierSpots) {
-    const bb = new VoxelBuilder(9, false);
+  // 청동 화로 4기. 화로마다 두던 점광원(4개)은 없앴다 — 바닥의 주황 빛웅덩이는 광장 바닥 텍스처에 구워 넣고
+  // (buildFurnaceGround 의 BRAZIER_SPOTS), 위의 불 상자는 가마 숯과 같은 발광 인스턴스로 그린다(buildKiln).
+  // 점광원은 빛 받는 셰이더 프로그램마다 매 프레임 유니폼을 올려 할당을 늘린다.
+  const bb = new VoxelBuilder(9, false);
+  for (const bSpot of BRAZIER_SPOTS) {
     bb.box(bSpot.x, 0, bSpot.z, 0.65, 0.9, 0.65, 0x8a623c, { tex: 'metal' });
     bb.box(bSpot.x, 0.9, bSpot.z, 0.9, 0.25, 0.9, 0x22140a);
-    bb.box(bSpot.x, 1.15, bSpot.z, 0.7, 0.18, 0.7, 0xff5510, { tex: 'flame' });
-    root.add(bb.build());
-
-    const bLight = new THREE.PointLight(0xff6610, 2.0, 10);
-    bLight.position.set(bSpot.x, 1.4, bSpot.z);
-    root.add(bLight);
-    braziers.push(bLight);
   }
+  root.add(bb.build());
+  root.add(kiln.brazierFlames);
 
   // ─────────────────────────────────────────────────────────────
   // 6. 광장 건축: 측면 성벽(청유리 띠·여장), 관람 계단, 열주, 사자상, 배경 지구라트
@@ -727,6 +772,5 @@ export function buildUrFurnaceStage(): FurnaceStage {
     },
     crowd,
     updateAnimations(dt: number, time: number) { crowd.update(dt); kiln.update(dt, time); },
-    braziers,
   };
 }

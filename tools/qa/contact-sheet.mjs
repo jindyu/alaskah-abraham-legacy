@@ -25,11 +25,11 @@ main{display:grid;grid-template-columns:repeat(${cols},${CELL_W}px);gap:4px;padd
 figure{margin:0}img{width:${CELL_W}px;display:block}figcaption{padding:2px 0}
 </style><main>${cells.join('')}</main>`;
 
-const browser = await puppeteer.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  headless: true,
-  args: ['--no-sandbox'],
-});
+const launchOpts = { headless: true, args: ['--no-sandbox'] };
+if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
+else if (process.platform === 'darwin') launchOpts.executablePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+else launchOpts.channel = 'chrome';
+const browser = await puppeteer.launch(launchOpts);
 const page = await browser.newPage();
 await page.setViewport({ width: cols * (CELL_W + 4) + 4, height: 400 });
 await page.setContent(html, { waitUntil: 'load' });

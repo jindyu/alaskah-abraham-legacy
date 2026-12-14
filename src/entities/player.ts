@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PAL } from '../world/palette';
 import { VoxelBuilder } from '../world/voxel';
 import type { Collision } from '../world/collision';
+import { contactShadow } from './contactShadow';
 import { DEFAULT_APPEARANCE, colorOf, type Appearance } from './appearance';
 
 const T = 1 / 16;
@@ -10,19 +11,14 @@ const T = 1 / 16;
 function part(fn: (b: VoxelBuilder) => void, seed: number): THREE.Group {
   const b = new VoxelBuilder(seed, false);
   b.defaultJitter = 0;
+  b.aoGround = false; // 관절 피벗이 원점 — 원점 아래를 땅으로 치지 않는다
   fn(b);
   return b.build(true, true);
 }
 
+/** 발밑 접촉 그림자 (지오메트리·재질 공유 — contactShadow.ts) */
 export function blobShadow(radius: number): THREE.Mesh {
-  const m = new THREE.Mesh(
-    new THREE.CircleGeometry(radius, 12),
-    new THREE.MeshBasicMaterial({ color: 0x17120e, transparent: true, opacity: 0.28, depthWrite: false }),
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.01;
-  m.renderOrder = 1;
-  return m;
+  return contactShadow(radius * 1.2, radius);
 }
 
 /** 실루엣 무리: 사람(플레이어·식구)과 짐승(짐승·양). 무리별로 따로 켜고 끈다 */

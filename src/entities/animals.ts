@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { VoxelBuilder } from '../world/voxel';
 import { PAL } from '../world/palette';
+import { contactShadow, isContactShadow } from './contactShadow';
+
+/** 짐승 부위 빌더: 정점 AO 는 굽되, 관절 피벗이 원점인 부위(ground=false)는 '원점 아래 = 땅' 을 끈다 */
+function vb(seed: number, ground = false): VoxelBuilder {
+  const b = new VoxelBuilder(seed, false);
+  b.aoGround = ground;
+  return b;
+}
 
 export class Sheep {
   readonly root = new THREE.Group();
@@ -17,12 +25,12 @@ export class Sheep {
 
   private buildMesh(): void {
     // 몸통 (양털)
-    const bb = new VoxelBuilder(9, false);
+    const bb = vb(9);
     bb.box(0, 0.45, 0, 0.7, 0.55, 0.9, PAL.wool[2], { tex: 'wool' });
     this.root.add(bb.build());
 
     // 머리 (검은 얼굴 + 흰 털)
-    const hb = new VoxelBuilder(9, false);
+    const hb = vb(9);
     hb.box(0, 0, 0, 0.32, 0.35, 0.35, PAL.wool[2], { tex: 'wool' });
     hb.box(0, -0.05, 0.18, 0.24, 0.25, 0.25, PAL.sheepFace[1]);
     this.head.add(hb.build());
@@ -30,8 +38,8 @@ export class Sheep {
     this.root.add(this.head);
 
     // 4 다리
-    const lb = new VoxelBuilder(9, false);
-    lb.box(0, -0.15, 0, 0.12, 0.32, 0.12, PAL.sheepFace[0]);
+    const lb = vb(9);
+    lb.box(0, -0.3, 0, 0.12, 0.47, 0.12, PAL.sheepFace[0]); // 발끝이 땅(y 0)에 닿게
     const legMesh = lb.build();
 
     this.legFL.add(legMesh.clone()); this.legFL.position.set(-0.24, 0.3, 0.3);
@@ -40,6 +48,7 @@ export class Sheep {
     this.legBR.add(legMesh.clone()); this.legBR.position.set(0.24, 0.3, -0.3);
 
     this.root.add(this.legFL, this.legFR, this.legBL, this.legBR);
+    this.root.add(contactShadow(0.52, 0.68));
   }
 
   update(dt: number, time: number): void {
@@ -61,7 +70,7 @@ export class Camel {
   }
 
   private buildMesh(): void {
-    const cb = new VoxelBuilder(9, false);
+    const cb = vb(9, true);
     const col = 0xb58c54;
 
     // 몸통 및 혹
@@ -74,13 +83,13 @@ export class Camel {
       cb.box(0.45, 0.3, 0.5, 0.3, 0.5, 0.8, col);
       cb.box(-0.45, 0.3, -0.5, 0.3, 0.5, 0.8, col);
       cb.box(0.45, 0.3, -0.5, 0.3, 0.5, 0.8, col);
-      this.root.position.y = -0.5;
     } else {
       // 서 있는 긴 4다리
-      cb.box(-0.45, 0.5, 0.6, 0.22, 1.0, 0.22, col);
-      cb.box(0.45, 0.5, 0.6, 0.22, 1.0, 0.22, col);
-      cb.box(-0.45, 0.5, -0.6, 0.22, 1.0, 0.22, col);
-      cb.box(0.45, 0.5, -0.6, 0.22, 1.0, 0.22, col);
+      // 발끝이 땅(y 0)에 닿게 (몸통 아래 1.2 까지)
+      cb.box(-0.45, 0, 0.6, 0.22, 1.5, 0.22, col);
+      cb.box(0.45, 0, 0.6, 0.22, 1.5, 0.22, col);
+      cb.box(-0.45, 0, -0.6, 0.22, 1.5, 0.22, col);
+      cb.box(0.45, 0, -0.6, 0.22, 1.5, 0.22, col);
     }
 
     // 여행 봇짐
@@ -91,13 +100,16 @@ export class Camel {
     this.root.add(this.body);
 
     // 목과 머리 (애니메이션 그룹 분리)
-    const nb = new VoxelBuilder(9, false);
+    const nb = vb(9);
     nb.box(0, 0.6, 0.45, 0.45, 1.2, 0.6, col, { tex: 'soil' });
     nb.box(0, 1.1, 0.85, 0.4, 0.45, 0.7, col, { tex: 'soil' }); // 주둥이
     nb.box(0, 0.85, 0.5, 0.48, 0.1, 0.48, 0x8a3220); // 목걸이 띠
     this.neck.add(nb.build());
     this.neck.position.set(0, 1.2, 0.45);
     this.root.add(this.neck);
+    // 꿇어앉으면 root 를 0.5 내리므로 그림자는 로컬 0.5 (= 땅)
+    this.root.position.y = this.kneeling ? -0.5 : 0;
+    this.root.add(contactShadow(0.85, 1.25, this.kneeling ? 0.5 : 0));
   }
 
   setKneeling(kneel: boolean): void {
@@ -106,7 +118,7 @@ export class Camel {
     while (this.root.children.length > 0) {
       const c = this.root.children[0];
       this.root.remove(c);
-      if (c instanceof THREE.Mesh) c.geometry?.dispose();
+      if (c instanceof THREE.Mesh && !isContactShadow(c)) c.geometry?.dispose();
     }
     this.buildMesh();
   }
@@ -131,6 +143,7 @@ export class Pigeon {
   private currentY = 0;
   private flightAngle = 0;
   private seed: number;
+  private readonly contact = contactShadow(0.16, 0.2);
 
   constructor(x: number, z: number, seed = 0) {
     this.homeX = x;
@@ -143,7 +156,7 @@ export class Pigeon {
 
   private buildMesh(): void {
     // 1. 몸통 (푸른빛 도는 비둘기 회색)
-    const bb = new VoxelBuilder(7, false);
+    const bb = vb(7);
     bb.box(0, 0.12, 0, 0.22, 0.16, 0.32, 0x757f8c, { tex: 'plain' });
     // 꼬리깃 (어두운 회청색)
     bb.box(0, 0.14, -0.22, 0.16, 0.04, 0.18, 0x485260, { tex: 'plain' });
@@ -154,7 +167,7 @@ export class Pigeon {
     this.root.add(this.bodyMesh);
 
     // 2. 머리와 목 (청동빛 깃털 + 노란 부리)
-    const hb = new VoxelBuilder(7, false);
+    const hb = vb(7);
     hb.box(0, 0.08, 0.08, 0.14, 0.16, 0.14, 0x566870, { tex: 'plain' });
     hb.box(0, 0.12, 0.18, 0.04, 0.04, 0.08, 0xe2a838); // 부리
     this.headMesh.add(hb.build());
@@ -162,19 +175,19 @@ export class Pigeon {
     this.root.add(this.headMesh);
 
     // 3. 좌우 날개
-    const wbL = new VoxelBuilder(7, false);
+    const wbL = vb(7);
     wbL.box(-0.14, 0, 0, 0.26, 0.04, 0.28, 0x606a78, { tex: 'plain' });
     wbL.box(-0.20, 0, -0.04, 0.18, 0.03, 0.22, 0x424a54, { tex: 'plain' });
     this.wingL.add(wbL.build());
     this.wingL.position.set(-0.10, 0.20, 0);
 
-    const wbR = new VoxelBuilder(7, false);
+    const wbR = vb(7);
     wbR.box(0.14, 0, 0, 0.26, 0.04, 0.28, 0x606a78, { tex: 'plain' });
     wbR.box(0.20, 0, -0.04, 0.18, 0.03, 0.22, 0x424a54, { tex: 'plain' });
     this.wingR.add(wbR.build());
     this.wingR.position.set(0.10, 0.20, 0);
 
-    this.root.add(this.wingL, this.wingR);
+    this.root.add(this.wingL, this.wingR, this.contact);
   }
 
   update(dt: number, time: number, playerX: number, playerZ: number): void {
@@ -188,6 +201,7 @@ export class Pigeon {
 
     if (this.flying) {
       this.flyTimer -= dt;
+      this.contact.visible = false; // 날면 발밑 그림자를 끈다 (따라 올라가므로)
       // 고속 날갯짓
       const flap = Math.sin(time * 26 + this.seed) * 0.85;
       this.wingL.rotation.z = -flap;
@@ -216,6 +230,7 @@ export class Pigeon {
     } else {
       // 지상 모이 쪼기 및 고개 끄덕임
       this.root.position.y = 0;
+      this.contact.visible = true;
       this.wingL.rotation.z = 0.08;
       this.wingR.rotation.z = -0.08;
       this.headMesh.rotation.x = Math.max(0, Math.sin(time * 7 + this.seed * 2) * 0.35);
@@ -236,20 +251,21 @@ export class KidGoat {
 
   private buildMesh(): void {
     const col = 0xd6c29e; // 사막 염소 모래빛 털
-    const gb = new VoxelBuilder(9, false);
+    const gb = vb(9, true);
 
     // 몸통
     gb.box(0, 0.48, 0, 0.55, 0.46, 0.8, col, { tex: 'soil' });
 
     // 4 다리
-    gb.box(-0.2, 0.2, 0.28, 0.1, 0.4, 0.1, 0x4a3222);
-    gb.box(0.2, 0.2, 0.28, 0.1, 0.4, 0.1, 0x4a3222);
-    gb.box(-0.2, 0.2, -0.28, 0.1, 0.4, 0.1, 0x4a3222);
-    gb.box(0.2, 0.2, -0.28, 0.1, 0.4, 0.1, 0x4a3222);
+    // 발끝이 땅(y 0)에 닿게
+    gb.box(-0.2, 0, 0.28, 0.1, 0.6, 0.1, 0x4a3222);
+    gb.box(0.2, 0, 0.28, 0.1, 0.6, 0.1, 0x4a3222);
+    gb.box(-0.2, 0, -0.28, 0.1, 0.6, 0.1, 0x4a3222);
+    gb.box(0.2, 0, -0.28, 0.1, 0.6, 0.1, 0x4a3222);
     this.root.add(gb.build());
 
     // 머리와 귀, 작은 뿔
-    const hb = new VoxelBuilder(9, false);
+    const hb = vb(9);
     hb.box(0, 0.2, 0.2, 0.26, 0.3, 0.32, col, { tex: 'soil' });
     hb.box(0, 0.12, 0.38, 0.2, 0.18, 0.2, 0x3e281c); // 주둥이
     // 뿔 2개
@@ -263,11 +279,12 @@ export class KidGoat {
     this.root.add(this.head);
 
     // 꼬리
-    const tb = new VoxelBuilder(9, false);
+    const tb = vb(9);
     tb.box(0, 0.06, -0.1, 0.08, 0.14, 0.08, col);
     this.tail.add(tb.build());
     this.tail.position.set(0, 0.65, -0.4);
     this.root.add(this.tail);
+    this.root.add(contactShadow(0.4, 0.56));
   }
 
   update(dt: number, time: number, playerX: number, playerZ: number): void {
@@ -302,7 +319,7 @@ export class Donkey {
   }
 
   private buildMesh(withWood: boolean): void {
-    const db = new VoxelBuilder(9, false);
+    const db = vb(9, true);
     const col = 0x8a7a70;
 
     // 몸통
@@ -314,10 +331,11 @@ export class Donkey {
     db.box(0.12, 1.7, 0.55, 0.08, 0.4, 0.08, col);  // 귀 2
 
     // 다리
-    db.box(-0.25, 0.32, 0.4, 0.14, 0.65, 0.14, col);
-    db.box(0.25, 0.32, 0.4, 0.14, 0.65, 0.14, col);
-    db.box(-0.25, 0.32, -0.4, 0.14, 0.65, 0.14, col);
-    db.box(0.25, 0.32, -0.4, 0.14, 0.65, 0.14, col);
+    // 발끝이 땅(y 0)에 닿게
+    db.box(-0.25, 0, 0.4, 0.14, 0.97, 0.14, col);
+    db.box(0.25, 0, 0.4, 0.14, 0.97, 0.14, col);
+    db.box(-0.25, 0, -0.4, 0.14, 0.97, 0.14, col);
+    db.box(0.25, 0, -0.4, 0.14, 0.97, 0.14, col);
 
     if (withWood) {
       // 등에 실린 번제 나무 장작 단
@@ -327,6 +345,7 @@ export class Donkey {
     }
 
     this.root.add(db.build());
+    this.root.add(contactShadow(0.5, 0.8));
   }
 }
 
@@ -339,7 +358,7 @@ export class RamInThicket {
   }
 
   private buildMesh(): void {
-    const rb = new VoxelBuilder(9, false);
+    const rb = vb(9, true);
 
     // 숫양 몸통
     rb.box(0, 0.6, 0, 0.75, 0.65, 0.95, PAL.wool[1], { tex: 'wool' });
@@ -373,7 +392,7 @@ export class KiteBird {
   }
 
   private buildMesh(): void {
-    const bb = new VoxelBuilder(9, false);
+    const bb = vb(9);
     // 솔개 몸통
     bb.box(0, 0, 0, 0.2, 0.12, 0.5, 0x3d2817);
     // 양 날개 (펼침)

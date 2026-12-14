@@ -43,9 +43,15 @@ export function createLights(scene: THREE.Scene): GameLights {
 /** 가장 최근에 만든 광원 묶음 (updateGameLights 가 쓴다) */
 let activeLights: GameLights | null = null;
 
+/** 횃불 깜박임 계단 (ms). 점광원 값이 바뀔 때마다 빛 받는 셰이더 프로그램마다 유니폼을 다시 올리므로(할당) 매 프레임 바꾸지 않는다 — 초당 12번 */
+const TORCH_STEP_MS = 1000 / 12;
+
 /** 횃불·화로 무대의 깜빡임 밝기 (그 밖의 무대는 0) */
 export function torchIntensity(stageId: string | null | undefined, nowMs: number): number {
-  if (stageId === 'ur_furnace' || stageId === 'sodom') return 1.8 + Math.sin(nowMs * 0.015) * 0.35 + Math.cos(nowMs * 0.031) * 0.2;
+  if (stageId === 'ur_furnace' || stageId === 'sodom') {
+    const t = Math.floor(nowMs / TORCH_STEP_MS) * TORCH_STEP_MS;
+    return 1.8 + Math.sin(t * 0.015) * 0.35 + Math.cos(t * 0.031) * 0.2;
+  }
   return 0;
 }
 

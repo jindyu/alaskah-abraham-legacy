@@ -40,9 +40,11 @@ interface AtmoValues {
   pos: THREE.Vector3; fog: THREE.Color; fogD: number;
   /** 밤 색 보정 세기 0~1 (scene.userData.night 로 렌더러·등불 풀에 전한다) */
   night: number;
+  /** 대기 원근 배율 (scene.userData.haze 로 렌더러에 전한다, 1 = 기본) */
+  haze: number;
 }
 function makeValues(): AtmoValues {
-  return { sky: new THREE.Color(), sun: new THREE.Color(), sunI: 0, hemi: new THREE.Color(), hemiG: new THREE.Color(), hemiI: 0, pos: new THREE.Vector3(), fog: new THREE.Color(), fogD: 0, night: 0 };
+  return { sky: new THREE.Color(), sun: new THREE.Color(), sunI: 0, hemi: new THREE.Color(), hemiG: new THREE.Color(), hemiI: 0, pos: new THREE.Vector3(), fog: new THREE.Color(), fogD: 0, night: 0, haze: 1 };
 }
 const TGT = makeValues();
 const SRC = makeValues();
@@ -86,6 +88,7 @@ function fillTarget(book: number, region: Region, stageId: StageId): void {
   const t = TGT;
   t.fogD = 0;
   t.night = 0;
+  t.haze = 1;
   t.pos.set(-8, 14, 6); // 기본 태양 방향
   switch (region) {
     case 'MESOPOTAMIA':
@@ -108,6 +111,7 @@ function fillTarget(book: number, region: Region, stageId: StageId): void {
         // 소돔: 주황 불빛 + 보랏빛 그림자·하늘로 색을 분리해 한 색조로 뭉개지지 않게 한다 (유황불 붉은 안개)
         t.sky.setHex(0x3c2048);
         t.fog.setHex(0x58406a); t.fogD = 0.006;
+        t.haze = 1.3; // 유황 연기에 원경이 묻힌다
         t.sun.setHex(0xffa860); t.sunI = 2.5;
         t.hemi.setHex(0xa8b0ec); t.hemiG.setHex(0x6a4a5c); t.hemiI = 1.6;
       } else {
@@ -140,6 +144,7 @@ function fillTarget(book: number, region: Region, stageId: StageId): void {
     t.hemi.setHex(tod.hemiColor); t.hemiG.setHex(tod.hemiGround); t.hemiI = tod.hemiIntensity;
     t.pos.set(tod.sunPos[0], tod.sunPos[1], tod.sunPos[2]);
     t.night = tod.night ?? 0;
+    t.haze = tod.haze ?? 1;
   }
 
   // 장 시간대 (1권 stageVariant): 밤·아침·새벽·저녁 — 무대 기본 위에 덧입힌다
@@ -152,6 +157,7 @@ function fillTarget(book: number, region: Region, stageId: StageId): void {
     if (ct.fog) { t.fog.setHex(ct.fog.color); t.fogD = ct.fog.density; }
     else t.fogD = 0;
     t.night = ct.night ?? 0;
+    t.haze = ct.haze ?? 1;
   }
 }
 
@@ -168,6 +174,8 @@ function snapshot(d: AtmosphereDeps): void {
   else { s.fog.copy(TGT.fog); s.fogD = 0; }
   const n = d.scene.userData.night;
   s.night = typeof n === 'number' ? n : 0;
+  const hz = d.scene.userData.haze;
+  s.haze = typeof hz === 'number' ? hz : 1;
 }
 
 /** SRC→TGT 사이 p(0..1) 값을 장면에 쓴다 (할당 없음 — 안개를 처음 켤 때만 하나 만든다) */
@@ -183,6 +191,7 @@ function write(d: AtmosphereDeps, p: number): void {
   hemi.intensity = s.hemiI + (t.hemiI - s.hemiI) * p;
   sun.position.lerpVectors(s.pos, t.pos, p);
   scene.userData.night = s.night + (t.night - s.night) * p;
+  scene.userData.haze = s.haze + (t.haze - s.haze) * p;
   const fd = s.fogD + (t.fogD - s.fogD) * p;
   if (fd <= 0) { scene.fog = null; return; }
   if (!(scene.fog instanceof THREE.FogExp2)) scene.fog = new THREE.FogExp2(t.fog.getHex(), fd);
@@ -224,7 +233,7 @@ function applyTo(a: NonNullable<typeof active>, region: Region, stageId: StageId
 function syncSrc(): void {
   const s = SRC, t = TGT;
   s.sky.copy(t.sky); s.sun.copy(t.sun); s.sunI = t.sunI; s.hemi.copy(t.hemi); s.hemiG.copy(t.hemiG); s.hemiI = t.hemiI;
-  s.pos.copy(t.pos); s.fog.copy(t.fog); s.fogD = t.fogD; s.night = t.night;
+  s.pos.copy(t.pos); s.fog.copy(t.fog); s.fogD = t.fogD; s.night = t.night; s.haze = t.haze;
 }
 
 /**

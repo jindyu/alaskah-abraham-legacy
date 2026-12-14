@@ -26,15 +26,27 @@ export interface FxParams {
   shadowRadius: number;
   /** 비 오는 날 한 프레임에 계산·올리는 빗줄기 상한 (항해 컷은 여기에 density 를 곱함). 넓은 구도에서만 닿는 상한 */
   rainDrops: number;
+  /**
+   * 대기 원근(거리·높이 안개) 세기 배율 (0 = 끔). 후처리에서 깊이를 한 번 더 읽어 하늘색으로 섞을 뿐이라 거의 공짜지만
+   * 낮음에서는 가볍게 (docs/BOOK1_PLAN.md §11.2 P5-C)
+   */
+  haze: number;
+  /** 신성한 순간의 빛기둥 판(반투명 평면 몇 장)·떠도는 먼지 입자 (false = 끔) */
+  godRays: boolean;
+  /** 팔레트 양자화·순서 디더링 세기 배율 (0 = 끔). 단계 수·세기는 시간층 프리셋이 정한다 */
+  dither: number;
 }
 /** 단계별 세기. bloom 0 이면 블룸 패스를 아예 돌리지 않음(가장 비싼 부분), tilt 0 이면 흐림 없음. 보통은 예전 화면 그대로 */
 export const FX_PARAMS: Record<FxLevel, FxParams> = {
-  off: { bloom: 0, tilt: 0, shadow: 512, shadowEvery: 4, lights: 2, shadowOn: false, outline: 0, shadowRadius: 1, rainDrops: 1200 },
-  low: { bloom: 0, tilt: 0.6, shadow: 1024, shadowEvery: 2, lights: 5, shadowOn: true, outline: 0.22, shadowRadius: 1, rainDrops: 2400 },
-  normal: { bloom: 0.5, tilt: 1, shadow: 2048, shadowEvery: 1, lights: 8, shadowOn: true, outline: 0.3, shadowRadius: 1.8, rainDrops: 4800 },
+  off: { bloom: 0, tilt: 0, shadow: 512, shadowEvery: 4, lights: 2, shadowOn: false, outline: 0, shadowRadius: 1, rainDrops: 1200, haze: 0, godRays: false, dither: 0 },
+  low: { bloom: 0, tilt: 0.6, shadow: 1024, shadowEvery: 2, lights: 5, shadowOn: true, outline: 0.22, shadowRadius: 1, rainDrops: 2400, haze: 0.7, godRays: false, dither: 0 },
+  normal: { bloom: 0.5, tilt: 1, shadow: 2048, shadowEvery: 1, lights: 8, shadowOn: true, outline: 0.3, shadowRadius: 1.8, rainDrops: 4800, haze: 1, godRays: true, dither: 1 },
   // 고급: 그림자 해상도는 높이고 배경 흐림·후광은 줄여 표면의 결을 살린다.
-  high: { bloom: 0.32, tilt: 0.3, shadow: 4096, shadowEvery: 1, lights: 8, shadowOn: true, outline: 0.4, shadowRadius: 2.2, rainDrops: 4800 },
+  high: { bloom: 0.32, tilt: 0.3, shadow: 4096, shadowEvery: 1, lights: 8, shadowOn: true, outline: 0.4, shadowRadius: 2.2, rainDrops: 4800, haze: 1, godRays: true, dither: 1 },
 };
+
+/** 지금 적용 중인 효과 단계 (렌더러 setFx 가 채운다). 렌더러를 쥐지 않은 모듈(입자 등)이 단계를 읽는 곳 */
+export const fxRuntime: { level: FxLevel } = { level: DEFAULT_FX };
 
 /**
  * 기기 기본 단계 (순수). 저장값·?fx= 가 없을 때만 씀: 터치 기기(pointer: coarse)이거나 메모리 4GB 이하(알 때만)면 낮음, 아니면 보통.
