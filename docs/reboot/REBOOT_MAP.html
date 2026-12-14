@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아브라함 재설계 — 한눈에 보기</title>
+<style>
+:root{
+  --bg:#faf8f4; --panel:#fff; --ink:#1f1b16; --soft:#6b645a; --line:#ddd6c9;
+  --now:#e9d7b5; --nowink:#7a4f12; --mem:#d9e3f2; --memink:#244a7d; --tent:#f3d2b8; --tentink:#8a3d12;
+  --origin:#d7eadf; --originink:#1f5a3a; --accent:#8a5a1c; --warn:#c2503f;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#17150f; --panel:#201d16; --ink:#f0ebe0; --soft:#a69e8e; --line:#3a352a;
+    --now:#4a3a1e; --nowink:#f0cf90; --mem:#1f3150; --memink:#a9c8f0; --tent:#4a2a18; --tentink:#f5b98a;
+    --origin:#1e3a2a; --originink:#9fd8b5; --accent:#e0b46a; --warn:#e0705e;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:28px 16px 72px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:44px 0 8px;padding-top:8px;border-top:1px solid var(--line)}
+p.lead{color:var(--soft);max-width:75ch;margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+blockquote{margin:0;padding:12px 16px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 10px 10px 0;font-size:16px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:inherit;fill:var(--ink)}
+.soft{fill:var(--soft)!important;color:var(--soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:780px){.grid2{grid-template-columns:1fr}}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--mem);color:var(--memink);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.book td{background:var(--now);color:var(--nowink);font-weight:600}
+.chip{display:inline-block;padding:0 8px;border-radius:999px;font-size:12px;margin:1px 2px;white-space:nowrap}
+.c-now{background:var(--now);color:var(--nowink)}
+.c-mem{background:var(--mem);color:var(--memink)}
+.c-tent{background:var(--tent);color:var(--tentink)}
+.c-origin{background:var(--origin);color:var(--originink)}
+ol.chain{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ol.chain li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13.5px}
+ol.chain li.bad{border-color:var(--warn)}
+ol.chain li.good{border-color:var(--accent);font-weight:600}
+ol.chain li.arrow{border:0;background:none;padding:0 2px;color:var(--soft)}
+.small{font-size:12.5px;color:var(--soft)}
+ul{padding-left:20px}
+code{background:var(--mem);color:var(--memink);padding:0 5px;border-radius:4px;font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+<h1>아브라함 — 재설계 한눈에 보기</h1>
+<p class="lead">원본은 <code>docs/reboot/*.md</code>이고, 이 페이지는 요약판이다. 초안 v0, 2026-12-14.</p>
+
+<blockquote>할아버지를 살리려고 아담의 옷을 찾아 떠난 소년 에서가, 그 길에서 할아버지의 생애를 거꾸로 거슬러 걷고 다시 따라 걷는다. 그리고 늦게 돌아온다.</blockquote>
+
+<h2>1. 두 시간선</h2>
+<p class="lead">위 줄은 에서의 여정(현재), 아래 줄은 아브라함의 기억(연대순)이다. 둘은 권마다 '문'으로 이어지고, 6권 끝에서 만난다. 등불은 권마다 한 칸씩 줄어든다.</p>
+<div class="card">
+<svg viewBox="0 0 1120 330" role="img" aria-label="에서의 여정과 아브라함의 기억 두 시간선">
+  <!-- column labels -->
+  <g font-size="13" text-anchor="middle">
+    <text x="75" y="22">프롤로그</text><text x="215" y="22">1권</text><text x="365" y="22">2권</text>
+    <text x="505" y="22">3권</text><text x="645" y="22">4권</text><text x="785" y="22">5권</text>
+    <text x="935" y="22">6권</text><text x="1065" y="22">에필로그</text>
+  </g>
+  <!-- origin -->
+  <rect x="20" y="40" width="110" height="250" rx="10" fill="var(--origin)"/>
+  <text x="75" y="150" font-size="13" text-anchor="middle" fill="var(--originink)">방주에서</text>
+  <text x="75" y="168" font-size="13" text-anchor="middle" fill="var(--originink)">내리다</text>
+  <text x="75" y="192" font-size="11.5" text-anchor="middle" class="soft">함이 옷을 훔침</text>
+  <!-- present lane -->
+  <text x="145" y="62" font-size="12" class="soft">현재 · 에서</text>
+  <rect x="145" y="70" width="140" height="56" rx="8" fill="var(--now)"/>
+  <text x="215" y="94" font-size="12.5" text-anchor="middle" fill="var(--nowink)">가는 길</text>
+  <text x="215" y="112" font-size="11.5" text-anchor="middle" fill="var(--nowink)">바벨 · 우르 · 니므롯</text>
+  <rect x="295" y="70" width="560" height="56" rx="8" fill="var(--now)"/>
+  <text x="575" y="94" font-size="12.5" text-anchor="middle" fill="var(--nowink)">오는 길 — 쫓기며, 할아버지의 이주 경로를 되짚음</text>
+  <text x="575" y="112" font-size="11.5" text-anchor="middle" fill="var(--nowink)">하란 · 세겜 · 벧엘 · 살렘(셈) · 마므레(이스마엘) · 사해 · 그랄 · 네게브</text>
+  <rect x="865" y="70" width="140" height="56" rx="8" fill="var(--now)"/>
+  <text x="935" y="94" font-size="12.5" text-anchor="middle" fill="var(--nowink)">늦은 도착</text>
+  <text x="935" y="112" font-size="11.5" text-anchor="middle" fill="var(--nowink)">붉은 죽 · 막벨라</text>
+  <!-- memory lane -->
+  <text x="145" y="216" font-size="12" class="soft">기억 · 아브라함 (연대순)</text>
+  <g font-size="11.5" text-anchor="middle">
+    <rect x="145" y="224" width="140" height="56" rx="8" fill="var(--mem)"/><text x="215" y="248" fill="var(--memink)">바벨 · 우르</text><text x="215" y="265" fill="var(--memink)">풀무불 · 하란</text>
+    <rect x="295" y="224" width="140" height="56" rx="8" fill="var(--mem)"/><text x="365" y="248" fill="var(--memink)">세겜 · 애굽</text><text x="365" y="265" fill="var(--memink)">롯 · 전쟁 · 멜기세덱</text>
+    <rect x="445" y="224" width="120" height="56" rx="8" fill="var(--mem)"/><text x="505" y="248" fill="var(--memink)">별의 언약</text><text x="505" y="265" fill="var(--memink)">하갈 · 할례</text>
+    <rect x="575" y="224" width="140" height="56" rx="8" fill="var(--mem)"/><text x="645" y="248" fill="var(--memink)">세 나그네</text><text x="645" y="265" fill="var(--memink)">소돔 · 아비멜렉</text>
+    <rect x="725" y="224" width="130" height="56" rx="8" fill="var(--mem)"/><text x="790" y="248" fill="var(--memink)">이삭 · 이스마엘</text><text x="790" y="265" fill="var(--memink)">모리아</text>
+    <rect x="865" y="224" width="140" height="56" rx="8" fill="var(--mem)"/><text x="935" y="248" fill="var(--memink)">사라 · 리브가</text><text x="935" y="265" fill="var(--memink)">그두라</text>
+  </g>
+  <!-- gates -->
+  <g stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 4" fill="none">
+    <path d="M215 126 V224"/><path d="M365 126 V224"/><path d="M505 126 V224"/>
+    <path d="M645 126 V224"/><path d="M790 126 V224"/><path d="M935 126 V224"/>
+  </g>
+  <g font-size="11" fill="var(--accent)">
+    <text x="222" y="178">문</text><text x="372" y="178">문</text><text x="512" y="178">문</text>
+    <text x="652" y="178">문</text><text x="797" y="178">문</text>
+  </g>
+  <!-- convergence -->
+  <circle cx="935" cy="175" r="22" fill="var(--tent)"/>
+  <text x="935" y="172" font-size="11" text-anchor="middle" fill="var(--tentink)">임종</text>
+  <text x="935" y="186" font-size="11" text-anchor="middle" fill="var(--tentink)">만남</text>
+  <!-- lamp -->
+  <g font-size="11" class="soft"><text x="145" y="312">등불</text></g>
+  <g fill="var(--accent)">
+    <circle cx="215" cy="308" r="6"/><circle cx="365" cy="308" r="5.2"/><circle cx="505" cy="308" r="4.4"/>
+    <circle cx="645" cy="308" r="3.6"/><circle cx="790" cy="308" r="2.8"/><circle cx="935" cy="308" r="1.6"/>
+  </g>
+  <text x="935" y="326" font-size="11" text-anchor="middle" class="soft">0</text>
+  <!-- epilogue -->
+  <rect x="1015" y="40" width="100" height="250" rx="10" fill="var(--tent)"/>
+  <text x="1065" y="150" font-size="13" text-anchor="middle" fill="var(--tentink)">들의</text>
+  <text x="1065" y="168" font-size="13" text-anchor="middle" fill="var(--tentink)">향기</text>
+  <text x="1065" y="192" font-size="11.5" text-anchor="middle" class="soft">이삭의 축복</text>
+</svg>
+</div>
+
+<h2>2. 가죽옷의 행로</h2>
+<p class="lead">옷은 늘 잘못된 방식으로 넘어간다. 아브라함이 받은 것은 그 반대다. 힘이 아니라 약속이고, 빼앗지 않고 기다려서 받는다.</p>
+<ol class="chain">
+  <li>하나님 → 아담 <span class="small">창 3:21</span></li><li class="arrow">→</li>
+  <li>노아 (방주의 궤)</li><li class="arrow">→</li>
+  <li class="bad">함 — 훔침</li><li class="arrow">→</li>
+  <li>구스</li><li class="arrow">→</li>
+  <li class="bad">니므롯 — 휘두름</li><li class="arrow">→</li>
+  <li class="bad">에서 — 죽여서 빼앗음</li><li class="arrow">→</li>
+  <li class="good">막벨라 앞 — 바침</li><li class="arrow">→</li>
+  <li>에서 — 가끔 입음</li><li class="arrow">→</li>
+  <li class="bad">야곱 — 속여서 입음</li><li class="arrow">→</li>
+  <li class="good">이삭 — 에덴의 향기</li>
+</ol>
+
+<h2>3. 한 장의 모양</h2>
+<div class="grid2">
+<div class="card">
+<svg viewBox="0 0 520 300" role="img" aria-label="현재, 문, 기억, 열쇠, 해결로 이어지는 장의 고리">
+  <rect x="10" y="10" width="500" height="70" rx="10" fill="var(--now)"/>
+  <text x="24" y="36" font-size="14" fill="var(--nowink)" font-weight="600">현재 · 에서</text>
+  <text x="24" y="60" font-size="13" fill="var(--nowink)">① 도착: 문제·압박   ② 탐색: 문을 찾는다</text>
+  <rect x="10" y="115" width="500" height="70" rx="10" fill="var(--mem)"/>
+  <text x="24" y="141" font-size="14" fill="var(--memink)" font-weight="600">기억 · 아브라함</text>
+  <text x="24" y="165" font-size="13" fill="var(--memink)">③ 기억 씬 1~3   ④ 현재로 건너오는 한 문장</text>
+  <rect x="10" y="220" width="500" height="70" rx="10" fill="var(--now)"/>
+  <text x="24" y="246" font-size="14" fill="var(--nowink)" font-weight="600">현재 · 에서</text>
+  <text x="24" y="270" font-size="13" fill="var(--nowink)">⑤ 열쇠로 ①을 푼다   ⑥ 결과 카드</text>
+  <g stroke="var(--accent)" stroke-width="2" fill="none"><path d="M260 80 V115"/><path d="M260 185 V220"/></g>
+  <text x="270" y="102" font-size="12.5" fill="var(--accent)">문 — 장소·사물·사람·사건</text>
+  <text x="270" y="207" font-size="12.5" fill="var(--accent)">열쇠 — 지식·길·행동·태도</text>
+</svg>
+</div>
+<div class="card">
+<strong>권의 모양</strong>
+<p>타이틀 → 장 × N → <span class="chip c-tent">장막 막간 · 야곱</span> (등불 −1) → 다음 권</p>
+<strong>단위</strong>
+<ul>
+<li>권 60~100분 · 장 10~20분 · <b>씬 2~6분 (이어하기 단위)</b> · 비트 수 초</li>
+<li>씬 하나 = 무대 하나 · 시간층 하나 · 목표 하나 · 조작 인물 하나</li>
+<li><b>디오라마 + 지점 이동</b>: 구도가 정해진 작은 무대에서 지점을 누르면 인물이 걸어가고, 지점에서 살피기·쓰기·퍼즐 (방탈출처럼)</li>
+</ul>
+<strong>시간층</strong>
+<p><span class="chip c-origin">원 · 프롤로그</span><span class="chip c-now">현 · 에서의 길</span><span class="chip c-tent">막 · 야곱의 장막</span><span class="chip c-mem">기 · 아브라함의 기억</span></p>
+<strong>손맛</strong>
+<ul>
+<li>에서 = 몸: 추적 · 숨기·달아나기(지점과 때 고르기) · 활</li>
+<li>아브라함 = 마음: 대화·논증 · 버티기 · 바라보기</li>
+<li>야곱 = 돌봄: 나르고 놓기 · 버티기</li>
+</ul>
+</div>
+</div>
+
+<h2>4. 장치 ↔ 시스템</h2>
+<div class="grid2">
+<div class="card">
+<strong>서사 장치</strong> <span class="small">(이야기를 안다)</span>
+<ul>
+<li><b>문</b>: 현재에서 기억으로</li>
+<li><b>열쇠</b>: 기억에서 현재로</li>
+<li><b>등불</b>: 아브라함의 남은 생명 7칸</li>
+<li><b>추격</b>: 바벨론 병사와의 거리 (1권 8장~)</li>
+<li><b>가죽옷</b>: 입기/싸 두기, 입은 시간 누적</li>
+<li><b>운율</b>: 현재 사건 ↔ 기억 사건, 같은 구도</li>
+<li><b>장막 막간</b>: 권 사이 야곱 시점</li>
+<li><b>선택과 회수</b> C1~C7 · <b>출처</b> 표기</li>
+</ul>
+</div>
+<div class="card">
+<strong>시스템 12개</strong> <span class="small">(이야기를 모른다, 장면 데이터만 읽는다)</span>
+<ul>
+<li>S1 무대 (Blender glTF + 마커) · S2 인물 · S3 카메라</li>
+<li>S4 시퀀서 (비트) · S5 상호작용 · S6 액티비티 8종</li>
+<li>S7 대화 · <b>S8 서사 상태</b> (진행 상태는 여기에만)</li>
+<li>S9 시간층 · S10 여정 · S11 UI (HTML/CSS) · S12 기반 (기존 코드 재사용)</li>
+</ul>
+<p class="small">장·씬은 YAML로 선언하고, 장 전용 코드는 예외로만 둔다. 검사기는 문, 열쇠, 회수, 출처, 연대순을 확인한다.</p>
+</div>
+</div>
+
+<h2>5. 권·장 흐름</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>장</th><th>현재 (에서·야곱)</th><th>문</th><th>기억 (아브라함)</th><th>열쇠 · 운율</th></tr></thead>
+<tbody>
+<tr class="book"><td colspan="5">프롤로그 — 방주에서 내리다 (함)</td></tr>
+<tr><td>P</td><td><span class="chip c-origin">원</span> 짐승을 내보냄, 제단과 무지개, 궤 속의 옷을 훔침, 옷의 행로 몽타주</td><td>—</td><td>—</td><td>가죽옷의 첫 등장</td></tr>
+<tr class="book"><td colspan="5">1권 — 불과 가죽옷 (가는 길) · 등불 7→6</td></tr>
+<tr><td>1-1</td><td>마지막 계절: 할아버지의 장막, 형과 아우(C1), 밤의 출발</td><td>—</td><td>—</td><td>등불 첫 등장</td></tr>
+<tr><td>1-2</td><td>광야: 물 찾기, 대상의 소문</td><td>—</td><td>—</td><td>니므롯이 살아 있다</td></tr>
+<tr><td>1-3</td><td>무너진 탑 기단, 검문</td><td>장소: 역청 벽돌</td><td>탑 공사, 말이 갈라진 날</td><td>옛 운반로로 성 안에</td></tr>
+<tr><td>1-4</td><td>우르 시장</td><td>사물: 니므롯 신상</td><td>신이 된 왕(C2), 데라의 공방, 지붕 위 별</td><td>별로 방향 잡기</td></tr>
+<tr><td>1-5</td><td>무너진 공방 터</td><td>장소</td><td>도끼, 아침의 문답(C3), 왕좌홀 논증</td><td>왕이 사냥하는 '불의 들'</td></tr>
+<tr><td>1-6</td><td>불의 들, 검은 돌</td><td>장소</td><td>결박된 걸음, 불 속 사흘, 하란의 죽음</td><td>"할아버지는 불에서 걸어 나왔다"</td></tr>
+<tr><td>1-7</td><td>니므롯과 두 용사(C4), 옷을 얻음</td><td>—</td><td>—</td><td>추격 시작</td></tr>
+<tr><td>1-8</td><td>바벨론 골목 탈출, 옷을 입을까(C5)</td><td>사건: 성문의 달</td><td>우르 동문 밤중 탈출</td><td>운율: 탈출</td></tr>
+<tr><td>1-9</td><td>하란의 돌무지</td><td>장소</td><td>데라의 장례, "가라"</td><td>남쪽으로 몸을 돌림</td></tr>
+<tr><td>막①</td><td><span class="chip c-tent">막</span> 야곱이 등불을 다듬음. "에서는?" "…사냥 갔겠지요."</td><td></td><td></td><td>원망 +1</td></tr>
+<tr class="book"><td colspan="5">2권 — 약속의 땅 (오는 길 ①) · 등불 6→5</td></tr>
+<tr><td>2-1</td><td>세겜 산지</td><td>장소: 무너진 제단</td><td>가나안 도착, 제단</td><td>옛 물길</td></tr>
+<tr><td>2-2</td><td>검문, 옷을 상자에</td><td>사물: 상자</td><td>상자 속 사래, 바로의 궁</td><td>운율: 상자</td></tr>
+<tr><td>2-3</td><td>벧엘 갈림길(C6)</td><td>장소: 언덕</td><td>롯과의 결별</td><td>운율: 선택</td></tr>
+<tr><td>2-4</td><td>밤의 병사 진영</td><td>소식: 아므라벨</td><td>싯딤 전쟁, 롯 구출</td><td>운율: 밤</td></tr>
+<tr><td>2-5</td><td>살렘의 노인</td><td>사람: 셈</td><td>멜기세덱, "나는 네 방패"</td><td>"그 옷이 사람을 살리지는 못한다"</td></tr>
+<tr class="book"><td colspan="5">3권 — 별과 언약 · 등불 5→4</td></tr>
+<tr><td>3-1~5</td><td>와디의 밤, 이스마엘과 동행·사냥, 마므레</td><td>하늘 · 사람: 이스마엘 · 장소</td><td>별의 언약, 하갈, 소년 이스마엘, 할례와 이름, 장막 문의 기다림</td><td>거울: 두 사냥꾼</td></tr>
+<tr class="book"><td colspan="5">4권 — 소돔의 불 · 등불 4→3</td></tr>
+<tr><td>4-1~4</td><td>목자 셋의 환대, 소금 언덕, 들불 연기, 그랄</td><td>사건 · 장소 · 연기</td><td>세 나그네, 소돔, 새벽의 연기, 아비멜렉</td><td>삼중 운: 풀무불·소돔·들불</td></tr>
+<tr class="book"><td colspan="5">5권 — 모리아 · 등불 3→2</td></tr>
+<tr><td>5-1~5</td><td>이삭의 우물, 광야의 갈증, 천막촌, 우물 다툼, 덤불의 숫양</td><td>장소 · 사건 · 사람 · 사물: 숫양</td><td>이삭 출생, 하갈의 샘, 두 아내, 우물 언약, 모리아</td><td>운율: 숫양</td></tr>
+<tr><td>막⑤</td><td><span class="chip c-tent">막</span> 아브라함이 야곱을 축복 <span class="small">희년서 22</span></td><td></td><td></td><td></td></tr>
+<tr class="book"><td colspan="5">6권 — 막벨라 (두 시간선이 만남) · 등불 2→0</td></tr>
+<tr><td>6-1~4</td><td>거짓 소문, 막벨라 굴 앞, 우물가, 동쪽 대상</td><td>사건 · 장소 · 사람</td><td>사라의 죽음, 에브론, 리브가, 그두라</td><td>운율: 거짓 소식</td></tr>
+<tr><td>6-5</td><td><span class="chip c-tent">막</span> 품: 마지막 축복, 야곱이 품에서 잠듦, 새벽에 식어 있음</td><td></td><td>기억과 현재가 하나</td><td>등불 0 <span class="small">희년서 23</span></td></tr>
+<tr><td>6-6</td><td><span class="chip c-tent">막</span>→<span class="chip c-now">현</span> 애곡의 렌틸콩 죽, 에서가 들어옴, 장자권(C7), 먹고 마시고 일어나 갔다</td><td></td><td></td><td>C1 회수</td></tr>
+<tr><td>6-7</td><td>장례 행렬(이삭·이스마엘), 굴 앞에 옷을 바침, 다시 들로</td><td></td><td></td><td>C5 회수</td></tr>
+<tr class="book"><td colspan="5">에필로그 — 들의 향기</td></tr>
+<tr><td>E</td><td>눈이 어두운 이삭, 리브가가 야곱에게 옷을 입힘, 밭의 향기, 축복</td><td></td><td></td><td>프롤로그의 젖은 대지와 겹침</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>6. 개발 단계 — 앞에서부터 만들며 확정</h2>
+<p class="lead">땅은 하이트맵 터레인, 모든 형태는 스타일라이즈드 로우폴리. 같은 장소의 현재와 기억은 같은 지형에 소품만 바꿔 쓴다.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>단계</th><th>만드는 것</th><th>아웃풋 (사용자가 받아 보는 것)</th><th>확정되는 것</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>작업 기반</td><td>테스트 지형 위를 도는 화면, 스크린샷 2장, 보고서</td><td>코드 구조, 무대 파일·마커 규칙</td></tr>
+<tr><td>1</td><td>아트 테스트: 할아버지의 장막 · 무너진 탑 기단</td><td>콘티 2장, 무대 2개, 인물 2명, 스크린샷 세트(데스크톱·모바일·회차별), 아트 스타일 가이드 v1, 성능표</td><td><b>아트 스타일 v1</b>, 인물 제작 방식(O1)</td></tr>
+<tr><td>2</td><td>프롤로그</td><td>플레이 가능한 프롤로그, 플레이 GIF, 장면 데이터 형식 명세, 검사기, 조작감 수치표</td><td><b>조작감</b>, 데이터 형식, 대사창, 옷 넘김 연출</td></tr>
+<tr><td>3</td><td>1-1 · 1-2</td><td>프롤로그 → 1-2 빌드, UI 스크린샷 묶음, 이어하기 검사 결과</td><td>현재 층, 선택·등불·지도·카드·저장</td></tr>
+<tr><td>4</td><td>1-3</td><td>1-1 → 1-3 빌드, 전환 GIF, 같은 구도 현재·기억 비교 샷, 고리 판정 기록</td><td><b>장의 고리</b> — 가장 중요한 관문</td></tr>
+<tr><td>5</td><td>1-4 · 1-5 · 1-6</td><td>1-6까지 빌드, 감정 장면 콘티·스크린샷, 액티비티 부품 명세 v1</td><td>액티비티 부품 v1, 감정 장면 연출법</td></tr>
+<tr><td>6</td><td>1-7 · 1-8 · 1-9 · 막간 ①</td><td><b>1권 완주 빌드</b>, 플레이 테스트 3인 보고서, 성능 보고서, 권 제작 공정 문서</td><td><b>1권</b>, 권 제작 공정</td></tr>
+<tr><td>7</td><td>2권 → 6권 (한 권씩)</td><td>권마다 씬 표, 대본, 콘티, 무대·인물, 완주 빌드, 보고서</td><td>권별 완성</td></tr>
+<tr><td>8</td><td>에필로그 · 음성 · 마무리</td><td>출시 후보 빌드, 음성·번역 파일, 접근성 점검표, Android 패키지</td><td>출시 후보</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">한 단계: 단계 계획 → 대본·콘티 → 구현 → 자동 검증 → 교차 검토 → 사용자 확인 → 확정 기록. 단계마다 보고서는 <code>docs/reboot/reports/stage&lt;N&gt;.md</code>, 스크린샷은 <code>docs/reboot/shots/stage&lt;N&gt;/</code>.</p>
+</main>
+</body>
+</html>

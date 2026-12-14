@@ -1,0 +1,42 @@
+{
+  "id": "test_dunes",
+  "version": 0,
+  "terrain": {
+    "size": [
+      256.0,
+      256.0
+    ],
+    "grid": [
+      129,
+      129
+    ],
+    "splatGrid": [
+      513,
+      513
+    ],
+    "height": {
+      "file": "height.u16",
+      "min": -6.7144,
+      "max": 26.8761
+    },
+    "splat": "splat.u8",
+    "mask": "mask.u8",
+    "palette": {
+      "sand": "#d8b98b",
+      "dirt": "#a9805a",
+      "grass": "#8d9c5e",
+      "rock": "#8a7d72"
+    },
+    "jitter": 0.3,
+    "seed": 7
+  },
+  "props": "props.glb",
+  "sun": {
+    "dir": [
+      -0.45,
+      -1.0,
+      -0.35
+    ],
+    "time": "afternoon"
+  }
+}

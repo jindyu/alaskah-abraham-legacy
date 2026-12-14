@@ -1,25 +1,17 @@
 {
   "name": "alaskah-abraham",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174",
-    "build": "tsc --noEmit && vitest run && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.tests.json && vitest run && vite build",
     "preview": "vite preview --port 5174",
     "test": "vitest run",
-    "sync:assets": "node tools/migrate/sync-assets.mjs",
-    "qa": "node tools/qa/qa-book1.mjs",
-    "qa:abraham": "node tools/qa/qa-abraham.mjs",
-    "deploy": "node tools/deploy/deploy.mjs",
-    "qa:mobile": "node tools/qa/qa-mobile.mjs",
-    "qa:progress": "node tools/qa/qa-progress.mjs",
-    "qa:visual": "node tools/qa/qa-visual.mjs",
-    "qa:stages": "node tools/qa/qa-stages.mjs",
-    "qa:perf": "node tools/qa/qa-perf.mjs",
-    "qa:report": "node tools/qa/gen-report-numbers.mjs --write",
-    "qa:book1-shots": "node tools/qa/qa-book1-shots.mjs",
-    "qa:all": "node tools/qa/run-all.mjs"
+    "stage:make-test": "node tools/blender/run.mjs make_test_dunes",
+    "stage:export": "node tools/blender/run.mjs export",
+    "stage:check": "node --no-warnings tools/stages/check-stage.mjs",
+    "qa:smoke": "node tools/qa/smoke.mjs"
   },
   "dependencies": {
     "three": "^0.186.1"

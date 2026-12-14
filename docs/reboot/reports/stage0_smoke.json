@@ -1,0 +1,148 @@
+{
+  "at": "2026-12-14T11:28:04.886Z",
+  "stage": "test_dunes",
+  "ok": true,
+  "results": [
+    {
+      "case": "desktop_afternoon",
+      "url": "http://localhost:5175/?stage=test_dunes&time=afternoon&qa=1&freeze=1",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "ok": true,
+      "problems": [],
+      "state": {
+        "ready": true,
+        "error": null,
+        "stageId": "test_dunes",
+        "time": "afternoon",
+        "fps": 60,
+        "frames": 186,
+        "triangles": 66112,
+        "drawCalls": 48,
+        "terrainMs": 15.599999999627471,
+        "loadMs": 30.5,
+        "terrainTriangles": 32768,
+        "chunks": 16,
+        "markers": [
+          "spawn_player",
+          "act_test",
+          "cam_overview"
+        ],
+        "probeGap": 0,
+        "diagnostics": 0
+      },
+      "screenshot": "docs/reboot/shots/stage0/desktop_afternoon.png"
+    },
+    {
+      "case": "desktop_dusk",
+      "url": "http://localhost:5175/?stage=test_dunes&time=dusk&qa=1&freeze=1",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "ok": true,
+      "problems": [],
+      "state": {
+        "ready": true,
+        "error": null,
+        "stageId": "test_dunes",
+        "time": "dusk",
+        "fps": 60,
+        "frames": 188,
+        "triangles": 66112,
+        "drawCalls": 48,
+        "terrainMs": 15.299999999813735,
+        "loadMs": 28.600000000558794,
+        "terrainTriangles": 32768,
+        "chunks": 16,
+        "markers": [
+          "spawn_player",
+          "act_test",
+          "cam_overview"
+        ],
+        "probeGap": 0,
+        "diagnostics": 0
+      },
+      "screenshot": "docs/reboot/shots/stage0/desktop_dusk.png"
+    },
+    {
+      "case": "mobile_afternoon",
+      "url": "http://localhost:5175/?stage=test_dunes&time=afternoon&qa=1&freeze=1",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "ok": true,
+      "problems": [],
+      "state": {
+        "ready": true,
+        "error": null,
+        "stageId": "test_dunes",
+        "time": "afternoon",
+        "fps": 60,
+        "frames": 187,
+        "triangles": 55688,
+        "drawCalls": 40,
+        "terrainMs": 14.799999999813735,
+        "loadMs": 23.799999999813735,
+        "terrainTriangles": 32768,
+        "chunks": 16,
+        "markers": [
+          "spawn_player",
+          "act_test",
+          "cam_overview"
+        ],
+        "probeGap": 0,
+        "diagnostics": 0
+      },
+      "screenshot": "docs/reboot/shots/stage0/mobile_afternoon.png"
+    },
+    {
+      "case": "mobile_dusk",
+      "url": "http://localhost:5175/?stage=test_dunes&time=dusk&qa=1&freeze=1",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "ok": true,
+      "problems": [],
+      "state": {
+        "ready": true,
+        "error": null,
+        "stageId": "test_dunes",
+        "time": "dusk",
+        "fps": 60,
+        "frames": 186,
+        "triangles": 55688,
+        "drawCalls": 40,
+        "terrainMs": 14.900000000372529,
+        "loadMs": 23.59999999962747,
+        "terrainTriangles": 32768,
+        "chunks": 16,
+        "markers": [
+          "spawn_player",
+          "act_test",
+          "cam_overview"
+        ],
+        "probeGap": 0,
+        "diagnostics": 0
+      },
+      "screenshot": "docs/reboot/shots/stage0/mobile_dusk.png"
+    },
+    {
+      "case": "error_missing_stage",
+      "url": "http://localhost:5175/?stage=no_such_stage&time=afternoon&qa=1&freeze=1",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)",
+      "ok": true,
+      "problems": [],
+      "state": {
+        "ready": false,
+        "error": "./stages/no_such_stage/stage.json: not found or not JSON (does the stage exist?)",
+        "stageId": "no_such_stage",
+        "time": "afternoon",
+        "fps": 0,
+        "frames": 1,
+        "triangles": 0,
+        "drawCalls": 0,
+        "terrainMs": 0,
+        "loadMs": 0,
+        "terrainTriangles": 0,
+        "chunks": 0,
+        "markers": [],
+        "probeGap": 0,
+        "diagnostics": 1
+      },
+      "screenshot": "docs/reboot/shots/stage0/error_missing_stage.png"
+    }
+  ]
+}

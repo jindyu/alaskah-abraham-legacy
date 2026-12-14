@@ -1,10 +1,6 @@
 # AGENTS.md
 
-The authoritative repository instructions are maintained in [`CLAUDE.md`](./CLAUDE.md) and [`PLAN.md`](./PLAN.md).
+The authoritative repository instructions are in [`CLAUDE.md`](./CLAUDE.md). Read it in full before working, then read the current stage plan in [`docs/reboot/plans/`](./docs/reboot/plans/).
 
-Before working in this repository, read and follow `CLAUDE.md` and `PLAN.md` in full.
-
-For quality work, use the [quality plan](./docs/QUALITY_PLAN.md) to coordinate assignments, file ownership, independent review, and handoffs.
-
-## Operational Rules
-- **No Automatic Commit / Push / Deploy**: Never commit, push, or deploy automatically. Only execute git commit, push, or deploy when the user explicitly gives the signal.
+- The game is being rebuilt from scratch on the `reboot` branch (stylized low-poly on heightmap terrain). The old voxel game is at tag `legacy-v1`; do not copy its code.
+- **No automatic commit / push / deploy.** Only when the user explicitly says so.
